@@ -23,6 +23,9 @@
     --color-status-ready: #2e7d4f;
     --color-status-progress: #a8650a;
     --color-status-waiting: var(--color-accent);
+    --color-positive: #2e7d4f;
+    --color-negative: #b3261e;
+    --color-chart-bar: #bdbbb5;
 
     --color-panel: #ffffff;
     --color-panel-frame: #e9e8e4;
@@ -32,6 +35,7 @@
     --color-avatar-mechanic: #dce6fa;
     --color-avatar-admin: #f3e3cc;
     --shadow-sheet: 0 -8px 16px rgb(38 36 26 / 22%);
+    --color-scrim: rgb(38 37 30 / 45%);
 
     --font-sans: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
     --font-serif: "Source Serif 4", Georgia, serif;
@@ -100,7 +104,9 @@ summary:focus-visible,
     outline-offset: var(--border-thick);
 }
 
-.visually-hidden {
+/* Tytuł arkusza panelu na telefonie jest w pasku aplikacji, więc nagłówek zostaje tylko dla czytników ekranu (od 40rem widoczny) */
+.visually-hidden,
+.panel-title {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -310,9 +316,17 @@ summary:focus-visible,
 /* Panel warsztatu (partials/panel-nav.html.php), wspólny dla tablicy i przychodów.
    Telefon: pasek aplikacji z prototypu Mobile 05. Tablet: poziomy pasek. Komputer: pasek boczny z Web 04 i Web 05. */
 
+/* Treść wypełnia wysokość ekranu (biała lista do dołu jak w prototypie Mobile 05) */
 .panel-page {
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
+    min-height: 100dvh;
     background: var(--color-panel-frame);
+}
+
+.panel-page > main {
+    flex: 1;
 }
 
 .panel,
@@ -512,6 +526,25 @@ summary:focus-visible,
     font-size: 0.75rem;
 }
 
+/* Drobna akcja w nagłówku arkusza (Nowe zlecenie w Web 04, Eksportuj CSV w Web 05); na telefonie 44 px wysokości dla palca */
+.panel-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.875rem;
+    border: 1px solid var(--color-edge);
+    border-radius: 0.375rem;
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color var(--transition-fast);
+}
+
+.panel-action:hover {
+    background: var(--color-panel-frame);
+}
+
 @media (min-width: 40rem) {
     .panel-appbar {
         display: none;
@@ -550,13 +583,34 @@ summary:focus-visible,
         border: 1px solid var(--color-edge);
         border-radius: 1rem;
     }
+
+    .panel-title {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        overflow: visible;
+        clip-path: none;
+        font-size: 1.5rem;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        white-space: normal;
+    }
+
+    .panel-action {
+        min-height: 2.25rem;
+    }
 }
 
 @media (min-width: 75rem) {
+    /* Komputer: strona ma wysokość okna, pasek boczny i wyszukiwarka stoją w miejscu, przewija się tylko treść */
     .panel-page {
         display: grid;
         grid-template-columns: 14.25rem minmax(0, 1fr);
-        grid-template-rows: 3rem 1fr;
+        grid-template-rows: 3rem minmax(0, 1fr);
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
     }
 
     .panel {
@@ -567,6 +621,7 @@ summary:focus-visible,
         align-items: stretch;
         gap: 2px;
         padding: 0 var(--space-md) var(--space-lg);
+        overflow-y: auto;
     }
 
     .panel__brand {
@@ -606,6 +661,7 @@ summary:focus-visible,
         grid-row: 2;
         grid-column: 2;
         margin: 0 var(--space-sm) var(--space-sm) 0;
+        overflow-y: auto;
     }
 }
 

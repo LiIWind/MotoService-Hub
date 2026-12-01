@@ -1,0 +1,421 @@
+/* Przychody i CRON (revenue.html.php); panel, tytuł arkusza, akcja nagłówka i status są w style.css.
+   Od 75rem układ według Web 05. Prototyp nie ma ekranu mobilnego, więc telefon i tablet są w języku tablicy mechanika. */
+
+/* Telefon: jedna kolumna, sekcje bez ramek, kafelki 2 × 2 */
+
+.revenue {
+    display: grid;
+    gap: var(--space-2xl);
+}
+
+.revenue__head {
+    display: grid;
+    gap: var(--space-md);
+}
+
+.revenue__intro {
+    display: grid;
+    gap: var(--space-xs);
+}
+
+.revenue__summary {
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+.revenue__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm) var(--space-md);
+}
+
+.revenue__source {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: var(--text-caption);
+}
+
+/* Nazwa widoku bazy tym samym krojem co reszta wiersza, jak w prototypie */
+.revenue__source code {
+    font: inherit;
+}
+
+.revenue__subtitle {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+/* Kafelki z liczbami */
+
+.revenue-kpis {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-md);
+    margin: 0;
+}
+
+.revenue-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: var(--space-md);
+    border: 1px solid var(--color-edge);
+    border-radius: 0.75rem;
+}
+
+/* Liczba stoi nad opisem, choć w kodzie opis (dt) musi być przed wartością (dd) */
+.revenue-kpi__value {
+    order: -1;
+    margin: 0;
+    font-size: var(--text-heading);
+    letter-spacing: var(--tracking-title);
+}
+
+.revenue-kpi__label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.revenue-kpi__note {
+    color: var(--color-muted);
+    font-size: var(--text-caption);
+    font-weight: 400;
+}
+
+/* Wykres: jedna seria w szarości, akcent tylko dla bieżącego miesiąca, stonowana siatka.
+   --value (0–1) przychodzi z widoku; --plot-height to wysokość obszaru słupków. */
+
+.revenue-chart {
+    display: grid;
+    align-content: start;
+    gap: var(--space-lg);
+}
+
+.revenue-chart__figure {
+    --plot-height: 10rem;
+    --axis-width: 2.75rem;
+
+    display: grid;
+    grid-template-columns: var(--axis-width) minmax(0, 1fr);
+    row-gap: var(--space-3xl);
+    margin: 0;
+    padding-top: 0.5rem;
+}
+
+/* Jeden wiersz o wysokości obszaru słupków; najwyższa podziałka wystaje ponad niego, zamiast go rozciągać */
+.revenue-chart__ticks {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-row: 1;
+    grid-column: 1 / -1;
+    align-self: start;
+    height: var(--plot-height);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Wszystkie podziałki w jednej komórce, każda na swojej wysokości; linia siatki ciągnie się od etykiety */
+.revenue-chart__tick {
+    display: grid;
+    grid-area: 1 / 1;
+    grid-template-columns: var(--axis-width) minmax(0, 1fr);
+    align-items: center;
+    align-self: end;
+    height: 1rem;
+    margin-bottom: calc(var(--value) * var(--plot-height) - 0.5rem);
+}
+
+.revenue-chart__tick::after {
+    content: "";
+    height: 1px;
+    background: var(--color-rule);
+}
+
+.revenue-chart__bars {
+    display: grid;
+    grid-row: 1;
+    grid-column: 2;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    column-gap: var(--space-xs);
+    margin: 0;
+    padding: 0 0.25rem;
+    list-style: none;
+}
+
+/* Nazwa miesiąca wyrównana do lewej krawędzi słupka, jak w prototypie */
+.revenue-chart__month {
+    display: grid;
+    grid-template-rows: var(--plot-height) auto;
+    row-gap: 0.625rem;
+    justify-items: start;
+}
+
+/* Słupek rośnie od linii zera, zaokrąglony tylko koniec z wartością; na szerokim ekranie nie szerszy niż 40 px */
+.revenue-chart__bar {
+    display: flex;
+    align-self: end;
+    justify-content: center;
+    width: min(100%, 2.5rem);
+    min-width: 0;
+    height: calc(var(--value) * 100%);
+    border-radius: 3px 3px 0 0;
+    background: var(--color-chart-bar);
+}
+
+.revenue-chart__month:hover .revenue-chart__bar {
+    filter: brightness(0.9);
+}
+
+.revenue-chart__month--current .revenue-chart__bar {
+    background: var(--color-accent);
+}
+
+/* Kwota bieżącego miesiąca tuż nad słupkiem (przesunięta o własną wysokość i 3 px) */
+.revenue-chart__value {
+    align-self: flex-start;
+    color: var(--color-ink);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transform: translateY(calc(-100% - 3px));
+}
+
+.revenue-chart__dash {
+    align-self: end;
+    margin: 0 0 var(--space-xs) var(--space-sm);
+    color: var(--color-muted);
+    font-size: var(--text-caption);
+    line-height: 1;
+}
+
+.revenue-chart__label {
+    color: var(--color-muted);
+    font-size: 0.75rem;
+}
+
+.revenue-chart__month--current .revenue-chart__label {
+    color: var(--color-ink);
+    font-weight: 600;
+}
+
+/* Na telefonie co druga nazwa miesiąca ukryta (bieżący zostaje); czytniki dostają pełne nazwy z ukrytego tekstu */
+.revenue-chart__month:nth-child(odd):not(.revenue-chart__month--current) .revenue-chart__label {
+    visibility: hidden;
+}
+
+.revenue-chart__caption {
+    grid-column: 1 / -1;
+    color: var(--color-muted);
+    font-size: var(--text-caption);
+}
+
+/* Zadania CRON: nazwa i stan w jednym wierszu, reszta pod spodem */
+
+.cron {
+    display: grid;
+    align-content: start;
+}
+
+.cron-job {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem var(--space-md);
+    padding-block: 0.875rem;
+    border-bottom: 1px solid var(--color-rule);
+}
+
+.cron-job__name {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.cron-job__state {
+    gap: var(--space-xs);
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+.cron-job__schedule,
+.cron-job__last,
+.cron-job__next {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+.cron-job__schedule,
+.cron-job__next,
+.cron__total {
+    color: var(--color-muted);
+    font-size: var(--text-caption);
+}
+
+.cron-job__last {
+    font-size: 0.875rem;
+    line-height: var(--leading-text);
+}
+
+.cron__total {
+    margin: 0;
+    padding-top: 0.875rem;
+}
+
+/* Zestawienie miesięczne: na wąskim ekranie tabela przewija się we własnym regionie, nie cała strona */
+
+.revenue-summary {
+    display: grid;
+    padding-bottom: var(--space-2xl);
+}
+
+.revenue-summary__scroll {
+    overflow-x: auto;
+}
+
+.revenue-summary__table {
+    width: 100%;
+    min-width: 36rem;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.revenue-summary__table th,
+.revenue-summary__table td {
+    padding: 0 0 0 var(--space-lg);
+    border-bottom: 1px solid var(--color-rule);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.revenue-summary__table th:first-child {
+    padding-left: 0;
+    text-align: left;
+}
+
+.revenue-summary__table thead th {
+    padding-block: 0.625rem;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+.revenue-summary__row > * {
+    height: 3rem;
+}
+
+.revenue-summary__row th {
+    font-weight: 600;
+}
+
+/* Kolor zmiany m/m powtarza znak + lub − z tekstu */
+.revenue-summary__change--up {
+    color: var(--color-positive);
+}
+
+.revenue-summary__change--down {
+    color: var(--color-negative);
+}
+
+/* Tablet: karty z ramką jak w Web 05, kafelki nadal 2 × 2, CRON pod wykresem */
+
+@media (min-width: 40rem) {
+    .revenue__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--space-lg) var(--space-2xl);
+    }
+
+    .revenue-kpis {
+        gap: var(--space-2xl);
+    }
+
+    .revenue-kpi {
+        padding: var(--space-xl);
+    }
+
+    .revenue-kpi__value {
+        font-size: 2.25rem;
+    }
+
+    .revenue-kpi__label {
+        font-size: 1rem;
+    }
+
+    .revenue-chart,
+    .cron {
+        padding: var(--space-xl);
+        border: 1px solid var(--color-edge);
+        border-radius: 0.75rem;
+    }
+
+    .revenue-chart__figure {
+        --plot-height: 13.75rem;
+        --axis-width: 3.5rem;
+    }
+
+    .revenue-chart__bars {
+        column-gap: var(--space-lg);
+        padding-inline: var(--space-sm);
+    }
+
+    .revenue-chart__month:nth-child(odd):not(.revenue-chart__month--current) .revenue-chart__label {
+        visibility: visible;
+    }
+
+    .revenue-summary {
+        padding-bottom: 0;
+    }
+}
+
+/* Komputer: układ Web 05, wykres obok zadań CRON (380 px) */
+
+@media (min-width: 75rem) {
+    .revenue {
+        grid-template-columns: minmax(0, 1fr) 23.75rem;
+    }
+
+    .revenue > * {
+        grid-column: 1 / -1;
+    }
+
+    .revenue-chart {
+        grid-column: 1;
+        align-self: start;
+    }
+
+    .cron {
+        grid-column: 2;
+        align-self: start;
+    }
+
+    .revenue-kpis {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    /* Szerokości kolumn z prototypu: 260, 140, 200, 180, 140 i 160 px, a za ostatnią 74 px wolnego miejsca */
+    .revenue-summary__table th:nth-child(1) { width: 22.5%; }
+    .revenue-summary__table th:nth-child(2) { width: 12.1%; }
+    .revenue-summary__table th:nth-child(3) { width: 17.3%; }
+    .revenue-summary__table th:nth-child(4) { width: 15.6%; }
+    .revenue-summary__table th:nth-child(5) { width: 12.1%; }
+
+    .revenue-summary__table th:last-child,
+    .revenue-summary__table td:last-child {
+        padding-right: 4.625rem;
+    }
+}

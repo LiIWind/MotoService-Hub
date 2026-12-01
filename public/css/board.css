@@ -1,4 +1,4 @@
-/* Tablica mechanika (board.html.php); panel, przycisk i statusy są w style.css.
+/* Tablica mechanika (board.html.php); panel, tytuł arkusza, akcja nagłówka, przycisk i statusy są w style.css.
    Telefon według prototypu Mobile 05 (lista i arkusz zmiany statusu), od 40rem układ według Web 04. */
 
 /* Telefon: bez osi czasu i nagłówka strony (tytuł jest w pasku aplikacji), lista zamiast tabeli */
@@ -9,21 +9,8 @@
 .orders__filter--wide,
 .orders__table,
 .orders__more,
-.order__photos,
-.order__issue,
-.order__estimate {
+.order {
     display: none;
-}
-
-/* Nagłówek strony zostaje dla czytników ekranu */
-.board__title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
 }
 
 .board__head,
@@ -84,10 +71,16 @@
 }
 
 .orders__item {
+    border-bottom: 1px solid var(--color-rule);
+}
+
+/* Cały wiersz otwiera arkusz zmiany statusu danego zlecenia */
+.orders__link {
     display: grid;
     gap: var(--space-xs);
     padding-block: var(--space-md);
-    border-bottom: 1px solid var(--color-rule);
+    color: inherit;
+    text-decoration: none;
 }
 
 .orders__item-main,
@@ -119,21 +112,83 @@
     flex: none;
 }
 
-/* Zlecenie jako arkusz zmiany statusu (telefon) */
+/* Arkusz zmiany statusu (telefon): otwiera się po kliknięciu zlecenia (:target), zamyka kliknięciem w tło.
+   Nakładka przykrywa ekran jak w prototypie Mobile 05, więc jest przypięta do okna.
+   Wysuwa się z dołu i tą samą drogą chowa; zmiana widoczności czeka na koniec animacji chowania.
+   Przeciąganie z oporem obsługuje public/js/order-sheet.js. */
 
-.order {
+.order-sheet {
+    --sheet-enter: 420ms;
+    --sheet-exit: 280ms;
+    --sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
+
+    position: fixed;
+    z-index: 10;
+    inset: 0;
     display: flex;
     flex-direction: column;
-    align-items: stretch;
+    visibility: hidden;
+    transition: visibility 0s linear var(--sheet-exit);
+}
+
+.order-sheet:target {
+    visibility: visible;
+    transition-delay: 0s;
+}
+
+/* Przyciemnienie na cały ekran, także pod zaokrąglonymi rogami arkusza */
+.order-sheet__backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--color-scrim);
+    opacity: 0;
+    transition: opacity var(--sheet-exit) ease-out;
+}
+
+.order-sheet:target .order-sheet__backdrop {
+    opacity: 1;
+    transition-duration: var(--sheet-enter);
+}
+
+.order-sheet__panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
     gap: 0.625rem;
-    margin: var(--space-lg) calc(-1 * var(--space-lg)) 0;
+    margin-top: auto;
     padding: 0.625rem var(--space-lg) 1.875rem;
     border-radius: 1rem 1rem 0 0;
     background: var(--color-panel);
     box-shadow: var(--shadow-sheet);
+    transform: translateY(100%);
+    transition: transform var(--sheet-exit) var(--sheet-ease);
+    touch-action: none;
 }
 
-.order__handle {
+/* Białe przedłużenie pod arkuszem: podciągnięty w górę nie odsłania tła pod spodem.
+   Zachodzi 2 px na arkusz, bo przy przesunięciu o ułamek piksela na styku widać kreskę. */
+.order-sheet__panel::after {
+    content: "";
+    position: absolute;
+    top: calc(100% - 2px);
+    right: 0;
+    left: 0;
+    height: 100vh;
+    background: var(--color-panel);
+}
+
+.order-sheet:target .order-sheet__panel {
+    transform: none;
+    transition-duration: var(--sheet-enter);
+}
+
+/* Podczas przeciągania arkusz idzie za palcem bez opóźnienia */
+.order-sheet__panel.is-dragging {
+    transition: none;
+    cursor: grabbing;
+}
+
+.order-sheet__handle {
     align-self: center;
     width: 2.5rem;
     height: 0.25rem;
@@ -224,7 +279,7 @@
     font-size: var(--text-caption);
 }
 
-.order__phone-total {
+.order-sheet__total {
     display: flex;
     justify-content: space-between;
     margin: 0;
@@ -233,15 +288,16 @@
     font-variant-numeric: tabular-nums;
 }
 
-.order__phone-total span {
+.order-sheet__total span {
     color: var(--color-muted);
 }
 
-.order__phone-total strong {
+.order-sheet__total strong {
     font-weight: 600;
 }
 
-.order .button {
+.order .button,
+.order-sheet .button {
     width: 100%;
 }
 
@@ -255,9 +311,7 @@
 /* Tablet i komputer: układ z prototypu Web 04 */
 
 @media (min-width: 40rem) {
-    .board__schedule,
-    .order__photos,
-    .order__estimate {
+    .board__schedule {
         display: block;
     }
 
@@ -276,14 +330,10 @@
         display: block;
     }
 
-    .order__issue {
-        display: block;
-    }
-
+    /* Od tabletu panel zlecenia stoi obok tabeli, więc arkusze z telefonu się nie otwierają */
     .orders__filter--phone,
     .orders__list,
-    .order__handle,
-    .order__phone-total {
+    .order-sheet {
         display: none;
     }
 
@@ -291,19 +341,6 @@
         display: flex;
         flex-direction: column;
         gap: var(--space-2xl);
-    }
-
-    .board__title {
-        position: static;
-        width: auto;
-        height: auto;
-        margin: 0;
-        overflow: visible;
-        clip-path: none;
-        font-size: 1.5rem;
-        font-weight: 600;
-        letter-spacing: -0.015em;
-        white-space: normal;
     }
 
     .board__head {
@@ -323,24 +360,6 @@
         color: var(--color-ink);
         font-size: 0.875rem;
         font-weight: 600;
-    }
-
-    .board__new {
-        display: inline-flex;
-        align-items: center;
-        min-height: 2.25rem;
-        padding-inline: 0.875rem;
-        border: 1px solid var(--color-edge);
-        border-radius: 0.375rem;
-        color: var(--color-ink);
-        font-size: 0.875rem;
-        font-weight: 500;
-        text-decoration: none;
-        transition: background-color var(--transition-fast);
-    }
-
-    .board__new:hover {
-        background: var(--color-panel-frame);
     }
 
     /* Oś czasu: kolumna nazw 180 px i 22 półgodziny; szersza niż ekran przewija się we własnym regionie */
@@ -603,12 +622,14 @@
     /* Panel zlecenia */
 
     .order {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
         gap: var(--space-lg);
-        margin: 0;
         padding: var(--space-xl);
         border: 1px solid var(--color-edge);
         border-radius: 0.75rem;
-        box-shadow: none;
+        background: var(--color-panel);
     }
 
     .order__title {
