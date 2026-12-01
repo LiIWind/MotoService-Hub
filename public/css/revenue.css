@@ -177,7 +177,7 @@
 }
 
 .revenue-chart__month--current .revenue-chart__bar {
-    background: var(--color-accent);
+    background: var(--color-accent-text);
 }
 
 /* Kwota bieżącego miesiąca tuż nad słupkiem (przesunięta o własną wysokość i 3 px) */

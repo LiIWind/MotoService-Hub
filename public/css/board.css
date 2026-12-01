@@ -486,7 +486,7 @@
         left: calc(var(--label-width) + (100% - var(--label-width)) * var(--now));
         width: 1px;
         margin: 0;
-        background: var(--color-accent);
+        background: var(--color-accent-text);
     }
 
     .timeline__now-label {

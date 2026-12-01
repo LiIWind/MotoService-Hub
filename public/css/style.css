@@ -2,6 +2,7 @@
 
 /* Wartości ze zmiennych v2 w pliku Figma, poza stanami interakcji, których prototyp nie opisuje */
 :root {
+    color-scheme: light;
     --color-ground: #dfdedb;
     --color-raised: #e8e7e4;
     --color-surface: #d3d2ce;
@@ -12,6 +13,16 @@
     --color-on-ink-muted: #a6a49c;
     --color-accent: #2456d6;
     --color-on-accent: #ffffff;
+
+    /* Akcent jako tekst lub cienka linia; w motywie ciemnym jaśniejszy niż akcent wypełnień */
+    --color-accent-text: var(--color-accent);
+
+    /* Duże ciemne karty (podsumowanie rezerwacji, podpis zdjęcia); w motywie ciemnym zostają ciemne zamiast się odwracać */
+    --color-inverse: var(--color-ink);
+    --color-inverse-raised: var(--color-ink-raised);
+    --color-on-inverse: var(--color-on-ink);
+    --color-on-inverse-muted: var(--color-on-ink-muted);
+    --shadow-inverse: none;
 
     --color-tile-hover: #f2f1ee;
     --color-accent-hover: #1b45b4;
@@ -35,6 +46,7 @@
     --color-avatar-mechanic: #dce6fa;
     --color-avatar-admin: #f3e3cc;
     --shadow-sheet: 0 -8px 16px rgb(38 36 26 / 22%);
+    --shadow-dropdown: 0 8px 16px rgb(38 36 26 / 12%);
     --color-scrim: rgb(38 37 30 / 45%);
 
     --font-sans: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
@@ -73,6 +85,50 @@
     --border-thick: 2px;
     --radius-control: 0.25rem;
     --transition-fast: 120ms ease-out;
+}
+
+/* Motyw ciemny (atrybut data-theme na <html>, ustawiany przez partials/theme-init.html.php): ciepły grafit z ciemnych kolorów prototypu.
+   Te same role co wyżej; podniesione powierzchnie są jaśniejsze od tła, a małe wyróżnienia w kolorze ink odwracają się na jasne. */
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --color-ground: #1f1e19;
+    --color-raised: #2a2923;
+    --color-surface: #181712;
+    --color-ink: #e6e4df;
+    --color-ink-raised: #cfcdc6;
+    --color-muted: #a6a49c;
+    --color-on-ink: #1f1e19;
+    --color-on-ink-muted: #5a5850;
+    --color-accent: #3560dc;
+    --color-on-accent: #ffffff;
+    --color-accent-text: #8aa8f5;
+    --color-inverse: #34332b;
+    --color-inverse-raised: #403f36;
+    --color-on-inverse: #e6e4df;
+    --color-on-inverse-muted: #a6a49c;
+    --shadow-inverse: inset 0 0 0 1px #4a4940;
+    --color-tile-hover: #34332c;
+    --color-accent-hover: #2a52c4;
+    --color-focus: #8aa8f5;
+    --color-divider: #57554d;
+    --color-muted-on-surface: #a6a49c;
+    --color-status-cancelled: #f2867c;
+    --color-status-ready: #5dbb82;
+    --color-status-progress: #e0a040;
+    --color-status-waiting: var(--color-accent-text);
+    --color-positive: #5dbb82;
+    --color-negative: #f2867c;
+    --color-chart-bar: #75736b;
+    --color-panel: #26251f;
+    --color-panel-frame: #1a1914;
+    --color-edge: #3a3931;
+    --color-rule: #302f28;
+    --color-chip: #3a3931;
+    --color-avatar-mechanic: #2c3d63;
+    --color-avatar-admin: #4d3c22;
+    --shadow-sheet: 0 -8px 16px rgb(0 0 0 / 45%);
+    --shadow-dropdown: 0 8px 16px rgb(0 0 0 / 40%);
+    --color-scrim: rgb(0 0 0 / 55%);
 }
 
 *,
@@ -385,7 +441,7 @@ summary:focus-visible,
     border: 1px solid var(--color-edge);
     border-radius: 0.75rem;
     background: var(--color-panel);
-    box-shadow: 0 8px 16px rgb(38 36 26 / 12%);
+    box-shadow: var(--shadow-dropdown);
 }
 
 .panel-appbar__drop .panel__link {

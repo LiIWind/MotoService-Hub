@@ -180,8 +180,8 @@
 
 .visit-photo__caption {
     padding: var(--space-xs) 0.625rem;
-    background: var(--color-ink);
-    color: var(--color-on-ink);
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
     font-size: var(--text-caption);
 }
 
