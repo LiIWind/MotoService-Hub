@@ -38,7 +38,7 @@ $searchPlaceholder = 'Szukaj: numer rejestracyjny, klient, MS-…';
 
 <form class="panel-search" role="search" method="get">
     <label class="visually-hidden" for="panel-search-input">Szukaj</label>
-    <img class="panel-search__icon" src="/images/icon-search.svg" alt="" width="16" height="16">
+    <svg class="icon panel-search__icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="/images/icons.svg#search"></use></svg>
     <input class="panel-search__input" id="panel-search-input" type="search" name="q" placeholder="<?= htmlspecialchars($searchPlaceholder, ENT_QUOTES, 'UTF-8') ?>">
     <kbd class="panel-search__key" aria-hidden="true">Ctrl K</kbd>
 </form>
@@ -47,7 +47,7 @@ $searchPlaceholder = 'Szukaj: numer rejestracyjny, klient, MS-…';
 <header class="panel-appbar">
     <details class="panel-appbar__menu">
         <summary class="panel-appbar__button" aria-label="Menu">
-            <img src="/images/icon-menu.svg" alt="" width="22" height="22">
+            <svg class="icon" width="22" height="22" aria-hidden="true" focusable="false"><use href="/images/icons.svg#menu"></use></svg>
         </summary>
         <nav class="panel-appbar__drop" aria-label="Panel warsztatu">
             <ul class="panel__links">
@@ -66,7 +66,7 @@ $searchPlaceholder = 'Szukaj: numer rejestracyjny, klient, MS-…';
     <p class="panel-appbar__title"><?= htmlspecialchars($panelScreenTitle, ENT_QUOTES, 'UTF-8') ?></p>
     <details class="panel-appbar__find">
         <summary class="panel-appbar__button" aria-label="Szukaj">
-            <img src="/images/icon-search-large.svg" alt="" width="22" height="22">
+            <svg class="icon" width="22" height="22" aria-hidden="true" focusable="false"><use href="/images/icons.svg#search-large"></use></svg>
         </summary>
         <form class="panel-appbar__drop" role="search" method="get">
             <label class="visually-hidden" for="panel-search-input-phone">Szukaj</label>

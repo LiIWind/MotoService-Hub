@@ -116,6 +116,12 @@ summary:focus-visible,
     white-space: nowrap;
 }
 
+/* Ikona ze sprite'a icons.svg: rozmiar z atrybutów, kolor kreski z koloru tekstu rodzica */
+.icon {
+    display: block;
+    flex: none;
+}
+
 /* Wspólne komponenty: przycisk i status zlecenia */
 
 .button {
@@ -492,6 +498,11 @@ summary:focus-visible,
     padding-inline: 0.625rem;
     border-radius: 0.375rem;
     background: var(--color-panel);
+}
+
+/* Lupa w pasku jest przygaszona jak podpowiedź w polu (prototyp Web 04) */
+.panel-search__icon {
+    color: var(--color-muted);
 }
 
 .panel-search:focus-within {

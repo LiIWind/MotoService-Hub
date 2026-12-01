@@ -112,7 +112,7 @@
                         <?php endforeach; ?>
                     </ul>
                     <label class="upload">
-                        <img src="/images/icon-plus.svg" alt="" width="24" height="24">
+                        <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false"><use href="/images/icons.svg#plus"></use></svg>
                         Dodaj
                         <input
                             class="visually-hidden"
