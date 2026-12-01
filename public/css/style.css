@@ -265,6 +265,55 @@ summary:focus-visible,
     display: none;
 }
 
+/* Przełącznik motywu (partials/theme-toggle.html.php); miejsce w nagłówkach ustawiają modyfikatory niżej */
+
+.theme-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color var(--transition-fast);
+}
+
+.theme-toggle:hover {
+    background: var(--color-tile-hover);
+}
+
+/* Ikona pokazuje działanie po kliknięciu: w jasnym motywie księżyc, w ciemnym słońce */
+html[data-theme="dark"] .theme-toggle__moon,
+html:not([data-theme="dark"]) .theme-toggle__sun {
+    display: none;
+}
+
+/* Bez JavaScriptu atrybut data-theme nie powstaje i motywu nie da się zmienić, więc przycisk znika */
+html:not([data-theme]) .theme-toggle {
+    display: none;
+}
+
+/* Strony bez nagłówka: przycisk przypięty w prawym górnym rogu ekranu */
+.theme-toggle--floating {
+    position: fixed;
+    top: var(--space-lg);
+    right: var(--space-lg);
+    z-index: 10;
+    border: 1px solid var(--color-edge);
+    background: var(--color-panel);
+    box-shadow: var(--shadow-dropdown);
+}
+
+/* Pas pod przypiętym przyciskiem zostaje wolny, więc przycisk nie zasłania tekstu, także po przewinięciu */
+.theme-toggle--floating ~ main {
+    padding-right: calc(2.75rem + 2 * var(--space-lg));
+}
+
 /* Teksty w dwóch wersjach: krótsza z prototypów mobilnych na telefonie, pełna od 40rem */
 
 .text-wide {
@@ -294,7 +343,6 @@ summary:focus-visible,
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: var(--space-md) var(--space-2xl);
     min-height: var(--header-height);
     padding: var(--space-md) var(--space-2xl);
@@ -313,6 +361,19 @@ summary:focus-visible,
 
 .brand--small {
     font-size: var(--text-body);
+}
+
+/* Nawigacja w środku wolnego miejsca, telefon i przełącznik motywu razem przy prawej krawędzi */
+.site-nav {
+    margin-inline: auto;
+}
+
+/* Przełącznik przylega do telefonu (odstęp daje wnętrze przycisku), a ikona trzyma prawą krawędź treści.
+   Pole kliknięcia 44 px wchodzi w odstępy nagłówka, więc wiersz z logo nie robi się wyższy. */
+.theme-toggle--site-header {
+    margin-block: -0.625rem;
+    margin-right: -0.625rem;
+    margin-left: calc(-1 * var(--space-2xl));
 }
 
 .site-nav ul {
@@ -404,13 +465,33 @@ summary:focus-visible,
 .panel-appbar {
     position: relative;
     display: grid;
-    grid-template-columns: 2.75rem 1fr 2.75rem;
+    /* Po obu stronach tytułu dwie kolumny przycisków, więc tytuł zostaje na środku paska */
+    grid-template-columns: 2.75rem 2.75rem minmax(0, 1fr) 2.75rem 2.75rem;
+    grid-template-areas: "menu . title toggle find";
     align-items: center;
     min-height: 3rem;
     padding-inline: 0.25rem;
 }
 
+.panel-appbar__menu {
+    grid-area: menu;
+}
+
+.theme-toggle--panel-appbar {
+    grid-area: toggle;
+}
+
+.panel-appbar__find {
+    grid-area: find;
+}
+
+/* Przełącznik w wierszu wyszukiwarki jest tylko na komputerze */
+.theme-toggle--panel-top {
+    display: none;
+}
+
 .panel-appbar__title {
+    grid-area: title;
     margin: 0;
     font-size: 1rem;
     font-weight: 600;
@@ -639,6 +720,11 @@ summary:focus-visible,
         margin-left: auto;
     }
 
+    /* Pole kliknięcia 44 px wchodzi w odstępy paska, więc pasek nie robi się wyższy niż wiersz z użytkownikiem */
+    .theme-toggle--panel-bar {
+        margin-block: -0.375rem;
+    }
+
     .panel-search {
         display: flex;
         margin: 0 var(--space-sm) var(--space-sm);
@@ -715,6 +801,19 @@ summary:focus-visible,
         padding: var(--space-sm) var(--space-xs);
     }
 
+    .theme-toggle--panel-bar {
+        display: none;
+    }
+
+    .theme-toggle--panel-top {
+        display: inline-flex;
+        grid-row: 1;
+        grid-column: 2;
+        align-self: center;
+        justify-self: end;
+        margin-right: var(--space-sm);
+    }
+
     .panel-search {
         grid-row: 1;
         grid-column: 2;
@@ -732,20 +831,34 @@ summary:focus-visible,
     }
 }
 
-/* Telefon: węższy nagłówek i stopka */
+/* Do 50rem logo, nawigacja, telefon i przełącznik motywu nie mieszczą się w jednym wierszu: nawigacja przechodzi do drugiego */
 
-@media (max-width: 40rem) {
+@media (max-width: 50rem) {
     .site-nav {
         order: 3;
         width: 100%;
     }
 
+    .site-phone {
+        margin-left: auto;
+    }
+}
+
+/* Telefon: węższy nagłówek i stopka; mniejsze minimalne odstępy, a przełącznik sięga w margines, żeby pierwszy wiersz zmieścił się od 360 px */
+
+@media (max-width: 40rem) {
     .site-nav ul {
         gap: var(--space-lg);
     }
 
     .site-header {
+        column-gap: var(--space-md);
         padding-inline: var(--space-lg);
+    }
+
+    .theme-toggle--site-header {
+        margin-right: calc(-1 * var(--space-lg));
+        margin-left: calc(-1 * var(--space-md));
     }
 
     .site-footer {

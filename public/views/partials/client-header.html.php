@@ -11,4 +11,5 @@
         </ul>
     </nav>
     <a class="site-phone" href="tel:+48123456789">12 345 67 89</a>
+    <?php $themeTogglePlace = 'site-header'; require __DIR__ . '/theme-toggle.html.php'; ?>
 </header>

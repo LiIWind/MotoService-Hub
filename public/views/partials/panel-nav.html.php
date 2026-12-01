@@ -34,6 +34,7 @@ $searchPlaceholder = 'Szukaj: numer rejestracyjny, klient, MS-…';
         <span class="panel__user-name"><?= htmlspecialchars($panelUserName, ENT_QUOTES, 'UTF-8') ?></span>
         <span class="panel__user-role"><?= htmlspecialchars($panelUserRole, ENT_QUOTES, 'UTF-8') ?></span>
     </p>
+    <?php $themeTogglePlace = 'panel-bar'; require __DIR__ . '/theme-toggle.html.php'; ?>
 </header>
 
 <form class="panel-search" role="search" method="get">
@@ -42,6 +43,9 @@ $searchPlaceholder = 'Szukaj: numer rejestracyjny, klient, MS-…';
     <input class="panel-search__input" id="panel-search-input" type="search" name="q" placeholder="<?= htmlspecialchars($searchPlaceholder, ENT_QUOTES, 'UTF-8') ?>">
     <kbd class="panel-search__key" aria-hidden="true">Ctrl K</kbd>
 </form>
+
+<!-- Przełącznik motywu na komputerze: w wierszu wyszukiwarki, przy prawej krawędzi -->
+<?php $themeTogglePlace = 'panel-top'; require __DIR__ . '/theme-toggle.html.php'; ?>
 
 <!-- Górny pasek panelu na telefonie (prototyp Mobile 05); menu i wyszukiwarka otwierają się bez JavaScriptu -->
 <header class="panel-appbar">
@@ -64,6 +68,7 @@ $searchPlaceholder = 'Szukaj: numer rejestracyjny, klient, MS-…';
         </nav>
     </details>
     <p class="panel-appbar__title"><?= htmlspecialchars($panelScreenTitle, ENT_QUOTES, 'UTF-8') ?></p>
+    <?php $themeTogglePlace = 'panel-appbar'; require __DIR__ . '/theme-toggle.html.php'; ?>
     <details class="panel-appbar__find">
         <summary class="panel-appbar__button" aria-label="Szukaj">
             <svg class="icon" width="22" height="22" aria-hidden="true" focusable="false"><use href="/images/icons.svg#search-large"></use></svg>

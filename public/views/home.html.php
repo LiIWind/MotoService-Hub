@@ -6,6 +6,7 @@
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></title>
     <?php require __DIR__ . '/partials/theme-init.html.php'; ?>
     <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/theme.js" defer></script>
 </head>
 <body>
     <header>
@@ -20,6 +21,7 @@
                 <li><a href="#dojazd">Dojazd</a></li>
             </ul>
         </nav>
+        <?php require __DIR__ . '/partials/theme-toggle.html.php'; ?>
     </header>
 
     <main>

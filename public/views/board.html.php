@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/board.css">
     <script src="/js/order-sheet.js" defer></script>
+    <script src="/js/theme.js" defer></script>
 </head>
 <body class="panel-page">
     <?php require __DIR__ . '/partials/panel-nav.html.php'; ?>

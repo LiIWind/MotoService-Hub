@@ -7,6 +7,7 @@
     <?php require __DIR__ . '/partials/theme-init.html.php'; ?>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/revenue.css">
+    <script src="/js/theme.js" defer></script>
 </head>
 <body class="panel-page">
     <?php require __DIR__ . '/partials/panel-nav.html.php'; ?>

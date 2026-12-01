@@ -7,6 +7,7 @@
     <?php require __DIR__ . '/partials/theme-init.html.php'; ?>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/visits.css">
+    <script src="/js/theme.js" defer></script>
 </head>
 <body>
     <?php require __DIR__ . '/partials/client-header.html.php'; ?>
@@ -17,6 +18,7 @@
             <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false"><use href="/images/icons.svg#chevron-left"></use></svg>
         </a>
         <p class="visit-appbar__title">Wizyta <?= htmlspecialchars($visitNumber, ENT_QUOTES, 'UTF-8') ?></p>
+        <?php $themeTogglePlace = 'visit-appbar'; require __DIR__ . '/partials/theme-toggle.html.php'; ?>
     </nav>
 
     <main class="visit">
