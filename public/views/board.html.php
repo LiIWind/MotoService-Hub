@@ -6,11 +6,16 @@
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/board.css">
+    <script src="/js/order-sheet.js" defer></script>
 </head>
 <body class="panel-page">
     <?php require __DIR__ . '/partials/panel-nav.html.php'; ?>
 
     <main class="board">
+        <?php
+        // Identyfikator zlecenia z tablicy rejestracyjnej, np. KR 4X21B -> kr-4x21b (kotwica arkusza na telefonie).
+        $orderSlug = static fn (array $order): string => strtolower(str_replace(' ', '-', $order['plate']));
+        ?>
         <div class="board__head">
             <div class="board__intro">
                 <h1 class="panel-title">Tablica · wtorek, 3 listopada</h1>
@@ -117,10 +122,11 @@
                     </tbody>
                 </table>
 
-                <!-- Na telefonie te same zlecenia jako lista dwuwierszowa (prototyp Mobile 05) -->
+                <!-- Na telefonie te same zlecenia jako lista dwuwierszowa; kliknięcie otwiera arkusz zmiany statusu (prototyp Mobile 05) -->
                 <ol class="orders__list">
                     <?php foreach ($orders as $order): ?>
                         <li class="orders__item"<?= $order['selected'] ? ' aria-current="true"' : '' ?>>
+                            <a class="orders__link" href="#zlecenie-<?= htmlspecialchars($orderSlug($order), ENT_QUOTES, 'UTF-8') ?>">
                             <p class="orders__item-main">
                                 <span><?= htmlspecialchars($order['time'], ENT_QUOTES, 'UTF-8') ?>&ensp;<?= htmlspecialchars($order['plate'] . ' · ' . $order['service'], ENT_QUOTES, 'UTF-8') ?></span>
                                 <span class="orders__item-amount"><?= htmlspecialchars($order['amount'], ENT_QUOTES, 'UTF-8') ?></span>
@@ -129,6 +135,7 @@
                                 <span><?= htmlspecialchars($order['car'], ENT_QUOTES, 'UTF-8') ?> · stanowisko <?= (int) $order['station'] ?></span>
                                 <span class="status status--<?= htmlspecialchars(str_replace('_', '-', $order['status']), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($statusLabels[$order['status']], ENT_QUOTES, 'UTF-8') ?></span>
                             </p>
+                            </a>
                         </li>
                     <?php endforeach; ?>
                 </ol>
@@ -137,13 +144,9 @@
             </section>
 
             <aside class="order" aria-labelledby="order-heading">
-                <span class="order__handle" aria-hidden="true"></span>
                 <div class="order__heading">
                     <h2 class="order__title" id="order-heading"><?= htmlspecialchars($selectedOrder['plate'] . ' · ' . $selectedOrder['car'], ENT_QUOTES, 'UTF-8') ?></h2>
-                    <p class="order__meta">
-                        <span class="text-wide"><?= htmlspecialchars($selectedOrder['client'] . ' · ' . $selectedOrder['phone'] . ' · ' . $selectedOrder['number'], ENT_QUOTES, 'UTF-8') ?></span>
-                        <span class="text-phone"><?= htmlspecialchars($selectedOrder['serviceLine'], ENT_QUOTES, 'UTF-8') ?></span>
-                    </p>
+                    <p class="order__meta"><?= htmlspecialchars($selectedOrder['client'] . ' · ' . $selectedOrder['phone'] . ' · ' . $selectedOrder['number'], ENT_QUOTES, 'UTF-8') ?></p>
                 </div>
                 <ul class="order__photos">
                     <?php foreach ($selectedOrder['photos'] as $photo): ?>
@@ -169,10 +172,7 @@
                                 <input type="radio" name="status" value="<?= htmlspecialchars($option['value'], ENT_QUOTES, 'UTF-8') ?>"<?= $option['checked'] ? ' checked' : '' ?>>
                                 <span class="status status--<?= htmlspecialchars(str_replace('_', '-', $option['value']), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($statusLabels[$option['value']], ENT_QUOTES, 'UTF-8') ?></span>
                                 <?php if ($option['note'] !== ''): ?>
-                                    <small class="order__note">
-                                        <span class="text-wide"><?= htmlspecialchars($option['note'], ENT_QUOTES, 'UTF-8') ?></span>
-                                        <span class="text-phone"><?= htmlspecialchars($option['noteShort'], ENT_QUOTES, 'UTF-8') ?></span>
-                                    </small>
+                                    <small class="order__note"><?= htmlspecialchars($option['note'], ENT_QUOTES, 'UTF-8') ?></small>
                                 <?php endif; ?>
                             </label>
                         <?php endforeach; ?>
@@ -195,20 +195,49 @@
                             </tbody>
                         </table>
                     </div>
-                    <p class="order__phone-total">
-                        <span>Kosztorys</span>
-                        <strong><?= htmlspecialchars($selectedOrder['total'], ENT_QUOTES, 'UTF-8') ?></strong>
-                    </p>
-
                     <!-- TODO: Odblokować po dodaniu trasy POST /board i warstwy modelu -->
                     <button class="button button--dark" type="submit" disabled>Zapisz i powiadom klienta</button>
-                    <p class="order__notice">
-                        <span class="text-wide"><?= htmlspecialchars($selectedOrder['notice'], ENT_QUOTES, 'UTF-8') ?></span>
-                        <span class="text-phone"><?= htmlspecialchars($selectedOrder['noticeShort'], ENT_QUOTES, 'UTF-8') ?></span>
-                    </p>
+                    <p class="order__notice"><?= htmlspecialchars($selectedOrder['notice'], ENT_QUOTES, 'UTF-8') ?></p>
                 </form>
             </aside>
         </div>
+
+        <!-- Arkusze zmiany statusu na telefonie, po jednym na zlecenie z listy (prototyp Mobile 05) -->
+        <?php $statusChoices = array_column($selectedOrder['statusOptions'], 'value'); ?>
+        <?php foreach ($orders as $order): ?>
+            <?php $slug = $orderSlug($order); $sheetId = 'zlecenie-' . $slug; ?>
+            <section class="order-sheet" id="<?= htmlspecialchars($sheetId, ENT_QUOTES, 'UTF-8') ?>" aria-labelledby="<?= htmlspecialchars($sheetId, ENT_QUOTES, 'UTF-8') ?>-title">
+                <a class="order-sheet__backdrop" href="#zamknij" aria-label="Zamknij"></a>
+                <div class="order-sheet__panel">
+                    <span class="order-sheet__handle" aria-hidden="true"></span>
+                    <div class="order__heading">
+                        <h2 class="order__title" id="<?= htmlspecialchars($sheetId, ENT_QUOTES, 'UTF-8') ?>-title"><?= htmlspecialchars($order['plate'] . ' · ' . $order['car'], ENT_QUOTES, 'UTF-8') ?></h2>
+                        <p class="order__meta"><?= htmlspecialchars($order['service'], ENT_QUOTES, 'UTF-8') ?> · stanowisko <?= (int) $order['station'] ?></p>
+                    </div>
+                    <form class="order__form" action="/board" method="post">
+                        <fieldset class="order__statuses">
+                            <legend class="order__legend">Status</legend>
+                            <?php foreach ($statusChoices as $value): ?>
+                                <label class="order__option">
+                                    <input type="radio" name="status-<?= htmlspecialchars($slug, ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($value, ENT_QUOTES, 'UTF-8') ?>"<?= $value === $order['status'] ? ' checked' : '' ?>>
+                                    <span class="status status--<?= htmlspecialchars(str_replace('_', '-', $value), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($statusLabels[$value], ENT_QUOTES, 'UTF-8') ?></span>
+                                    <?php if ($value === $order['status']): ?>
+                                        <small class="order__note">obecny</small>
+                                    <?php endif; ?>
+                                </label>
+                            <?php endforeach; ?>
+                        </fieldset>
+                        <p class="order-sheet__total">
+                            <span>Kosztorys</span>
+                            <strong><?= htmlspecialchars($order['amount'], ENT_QUOTES, 'UTF-8') ?></strong>
+                        </p>
+                        <!-- TODO: Odblokować po dodaniu trasy POST /board i warstwy modelu -->
+                        <button class="button button--dark" type="submit" disabled>Zapisz i powiadom klienta</button>
+                        <p class="order__notice">Klient dostanie e-mail z kosztorysem: <?= htmlspecialchars($order['amount'], ENT_QUOTES, 'UTF-8') ?>.</p>
+                    </form>
+                </div>
+            </section>
+        <?php endforeach; ?>
     </main>
 </body>
 </html>

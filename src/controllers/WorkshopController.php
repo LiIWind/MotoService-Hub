@@ -133,17 +133,16 @@ final class WorkshopController extends AppController
             'client' => 'Anna Kowalska',
             'phone' => '600 112 934',
             'number' => 'MS-2481',
-            'serviceLine' => 'Hamulce: klocki · stanowisko 2',
             'photos' => [
                 ['src' => '/images/issue-lift.jpg', 'alt' => 'Zawieszenie auta na podnośniku'],
                 ['src' => '/images/issue-mechanic.jpg', 'alt' => 'Mechanik przy aucie na hali'],
             ],
             'issue' => '„Piszczenie przy hamowaniu, szczególnie na mokrej nawierzchni. Od wczoraj świeci się kontrolka ABS.”',
             'statusOptions' => [
-                ['value' => 'in_progress', 'note' => '', 'noteShort' => '', 'checked' => false],
-                ['value' => 'waiting', 'note' => 'obecny, od 10:25', 'noteShort' => 'obecny', 'checked' => true],
-                ['value' => 'ready', 'note' => '', 'noteShort' => '', 'checked' => false],
-                ['value' => 'cancelled', 'note' => '', 'noteShort' => '', 'checked' => false],
+                ['value' => 'in_progress', 'note' => '', 'checked' => false],
+                ['value' => 'waiting', 'note' => 'obecny, od 10:25', 'checked' => true],
+                ['value' => 'ready', 'note' => '', 'checked' => false],
+                ['value' => 'cancelled', 'note' => '', 'checked' => false],
             ],
             'estimate' => [
                 ['label' => 'Klocki hamulcowe przód', 'amount' => '320,00 zł', 'pending' => false],
@@ -152,7 +151,6 @@ final class WorkshopController extends AppController
             ],
             'total' => '500,00 zł',
             'notice' => 'Klient dostanie e-mail z nowym statusem i kosztorysem.',
-            'noticeShort' => 'Klient dostanie e-mail z kosztorysem: 500,00 zł.',
         ];
     }
 
