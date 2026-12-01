@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></title>
+    <?php require __DIR__ . '/partials/theme-init.html.php'; ?>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/visits.css">
+    <script src="/js/theme.js" defer></script>
 </head>
 <body>
     <?php require __DIR__ . '/partials/client-header.html.php'; ?>
@@ -13,9 +15,10 @@
     <!-- Pasek ekranu wizyty na telefonie, zamiast nawigacji serwisu (prototyp Mobile 04) -->
     <nav class="visit-appbar" aria-label="Wizyta">
         <a class="visit-appbar__back" href="/" aria-label="Wróć">
-            <img src="/images/icon-chevron-left.svg" alt="" width="24" height="24">
+            <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false"><use href="/images/icons.svg#chevron-left"></use></svg>
         </a>
         <p class="visit-appbar__title">Wizyta <?= htmlspecialchars($visitNumber, ENT_QUOTES, 'UTF-8') ?></p>
+        <?php $themeTogglePlace = 'visit-appbar'; require __DIR__ . '/partials/theme-toggle.html.php'; ?>
     </nav>
 
     <main class="visit">

@@ -2,6 +2,7 @@
 
 /* Wartości ze zmiennych v2 w pliku Figma, poza stanami interakcji, których prototyp nie opisuje */
 :root {
+    color-scheme: light;
     --color-ground: #dfdedb;
     --color-raised: #e8e7e4;
     --color-surface: #d3d2ce;
@@ -12,6 +13,16 @@
     --color-on-ink-muted: #a6a49c;
     --color-accent: #2456d6;
     --color-on-accent: #ffffff;
+
+    /* Akcent jako tekst lub cienka linia; w motywie ciemnym jaśniejszy niż akcent wypełnień */
+    --color-accent-text: var(--color-accent);
+
+    /* Duże ciemne karty (podsumowanie rezerwacji, podpis zdjęcia); w motywie ciemnym zostają ciemne zamiast się odwracać */
+    --color-inverse: var(--color-ink);
+    --color-inverse-raised: var(--color-ink-raised);
+    --color-on-inverse: var(--color-on-ink);
+    --color-on-inverse-muted: var(--color-on-ink-muted);
+    --shadow-inverse: none;
 
     --color-tile-hover: #f2f1ee;
     --color-accent-hover: #1b45b4;
@@ -35,6 +46,7 @@
     --color-avatar-mechanic: #dce6fa;
     --color-avatar-admin: #f3e3cc;
     --shadow-sheet: 0 -8px 16px rgb(38 36 26 / 22%);
+    --shadow-dropdown: 0 8px 16px rgb(38 36 26 / 12%);
     --color-scrim: rgb(38 37 30 / 45%);
 
     --font-sans: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
@@ -73,6 +85,50 @@
     --border-thick: 2px;
     --radius-control: 0.25rem;
     --transition-fast: 120ms ease-out;
+}
+
+/* Motyw ciemny (atrybut data-theme na <html>, ustawiany przez partials/theme-init.html.php): ciepły grafit z ciemnych kolorów prototypu.
+   Te same role co wyżej; podniesione powierzchnie są jaśniejsze od tła, a małe wyróżnienia w kolorze ink odwracają się na jasne. */
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --color-ground: #1f1e19;
+    --color-raised: #2a2923;
+    --color-surface: #181712;
+    --color-ink: #e6e4df;
+    --color-ink-raised: #cfcdc6;
+    --color-muted: #a6a49c;
+    --color-on-ink: #1f1e19;
+    --color-on-ink-muted: #5a5850;
+    --color-accent: #3560dc;
+    --color-on-accent: #ffffff;
+    --color-accent-text: #8aa8f5;
+    --color-inverse: #34332b;
+    --color-inverse-raised: #403f36;
+    --color-on-inverse: #e6e4df;
+    --color-on-inverse-muted: #a6a49c;
+    --shadow-inverse: inset 0 0 0 1px #4a4940;
+    --color-tile-hover: #34332c;
+    --color-accent-hover: #2a52c4;
+    --color-focus: #8aa8f5;
+    --color-divider: #57554d;
+    --color-muted-on-surface: #a6a49c;
+    --color-status-cancelled: #f2867c;
+    --color-status-ready: #5dbb82;
+    --color-status-progress: #e0a040;
+    --color-status-waiting: var(--color-accent-text);
+    --color-positive: #5dbb82;
+    --color-negative: #f2867c;
+    --color-chart-bar: #75736b;
+    --color-panel: #26251f;
+    --color-panel-frame: #1a1914;
+    --color-edge: #3a3931;
+    --color-rule: #302f28;
+    --color-chip: #3a3931;
+    --color-avatar-mechanic: #2c3d63;
+    --color-avatar-admin: #4d3c22;
+    --shadow-sheet: 0 -8px 16px rgb(0 0 0 / 45%);
+    --shadow-dropdown: 0 8px 16px rgb(0 0 0 / 40%);
+    --color-scrim: rgb(0 0 0 / 55%);
 }
 
 *,
@@ -114,6 +170,12 @@ summary:focus-visible,
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+}
+
+/* Ikona ze sprite'a icons.svg: rozmiar z atrybutów, kolor kreski z koloru tekstu rodzica */
+.icon {
+    display: block;
+    flex: none;
 }
 
 /* Wspólne komponenty: przycisk i status zlecenia */
@@ -203,6 +265,55 @@ summary:focus-visible,
     display: none;
 }
 
+/* Przełącznik motywu (partials/theme-toggle.html.php); miejsce w nagłówkach ustawiają modyfikatory niżej */
+
+.theme-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color var(--transition-fast);
+}
+
+.theme-toggle:hover {
+    background: var(--color-tile-hover);
+}
+
+/* Ikona pokazuje działanie po kliknięciu: w jasnym motywie księżyc, w ciemnym słońce */
+html[data-theme="dark"] .theme-toggle__moon,
+html:not([data-theme="dark"]) .theme-toggle__sun {
+    display: none;
+}
+
+/* Bez JavaScriptu atrybut data-theme nie powstaje i motywu nie da się zmienić, więc przycisk znika */
+html:not([data-theme]) .theme-toggle {
+    display: none;
+}
+
+/* Strony bez nagłówka: przycisk przypięty w prawym górnym rogu ekranu */
+.theme-toggle--floating {
+    position: fixed;
+    top: var(--space-lg);
+    right: var(--space-lg);
+    z-index: 10;
+    border: 1px solid var(--color-edge);
+    background: var(--color-panel);
+    box-shadow: var(--shadow-dropdown);
+}
+
+/* Pas pod przypiętym przyciskiem zostaje wolny, więc przycisk nie zasłania tekstu, także po przewinięciu */
+.theme-toggle--floating ~ main {
+    padding-right: calc(2.75rem + 2 * var(--space-lg));
+}
+
 /* Teksty w dwóch wersjach: krótsza z prototypów mobilnych na telefonie, pełna od 40rem */
 
 .text-wide {
@@ -232,7 +343,6 @@ summary:focus-visible,
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: var(--space-md) var(--space-2xl);
     min-height: var(--header-height);
     padding: var(--space-md) var(--space-2xl);
@@ -251,6 +361,19 @@ summary:focus-visible,
 
 .brand--small {
     font-size: var(--text-body);
+}
+
+/* Nawigacja w środku wolnego miejsca, telefon i przełącznik motywu razem przy prawej krawędzi */
+.site-nav {
+    margin-inline: auto;
+}
+
+/* Przełącznik przylega do telefonu (odstęp daje wnętrze przycisku), a ikona trzyma prawą krawędź treści.
+   Pole kliknięcia 44 px wchodzi w odstępy nagłówka, więc wiersz z logo nie robi się wyższy. */
+.theme-toggle--site-header {
+    margin-block: -0.625rem;
+    margin-right: -0.625rem;
+    margin-left: calc(-1 * var(--space-2xl));
 }
 
 .site-nav ul {
@@ -342,13 +465,33 @@ summary:focus-visible,
 .panel-appbar {
     position: relative;
     display: grid;
-    grid-template-columns: 2.75rem 1fr 2.75rem;
+    /* Po obu stronach tytułu dwie kolumny przycisków, więc tytuł zostaje na środku paska */
+    grid-template-columns: 2.75rem 2.75rem minmax(0, 1fr) 2.75rem 2.75rem;
+    grid-template-areas: "menu . title toggle find";
     align-items: center;
     min-height: 3rem;
     padding-inline: 0.25rem;
 }
 
+.panel-appbar__menu {
+    grid-area: menu;
+}
+
+.theme-toggle--panel-appbar {
+    grid-area: toggle;
+}
+
+.panel-appbar__find {
+    grid-area: find;
+}
+
+/* Przełącznik w wierszu wyszukiwarki jest tylko na komputerze */
+.theme-toggle--panel-top {
+    display: none;
+}
+
 .panel-appbar__title {
+    grid-area: title;
     margin: 0;
     font-size: 1rem;
     font-weight: 600;
@@ -379,7 +522,7 @@ summary:focus-visible,
     border: 1px solid var(--color-edge);
     border-radius: 0.75rem;
     background: var(--color-panel);
-    box-shadow: 0 8px 16px rgb(38 36 26 / 12%);
+    box-shadow: var(--shadow-dropdown);
 }
 
 .panel-appbar__drop .panel__link {
@@ -494,6 +637,11 @@ summary:focus-visible,
     background: var(--color-panel);
 }
 
+/* Lupa w pasku jest przygaszona jak podpowiedź w polu (prototyp Web 04) */
+.panel-search__icon {
+    color: var(--color-muted);
+}
+
 .panel-search:focus-within {
     outline: var(--border-thick) solid var(--color-focus);
     outline-offset: var(--border-thick);
@@ -572,6 +720,11 @@ summary:focus-visible,
         margin-left: auto;
     }
 
+    /* Pole kliknięcia 44 px wchodzi w odstępy paska, więc pasek nie robi się wyższy niż wiersz z użytkownikiem */
+    .theme-toggle--panel-bar {
+        margin-block: -0.375rem;
+    }
+
     .panel-search {
         display: flex;
         margin: 0 var(--space-sm) var(--space-sm);
@@ -648,6 +801,19 @@ summary:focus-visible,
         padding: var(--space-sm) var(--space-xs);
     }
 
+    .theme-toggle--panel-bar {
+        display: none;
+    }
+
+    .theme-toggle--panel-top {
+        display: inline-flex;
+        grid-row: 1;
+        grid-column: 2;
+        align-self: center;
+        justify-self: end;
+        margin-right: var(--space-sm);
+    }
+
     .panel-search {
         grid-row: 1;
         grid-column: 2;
@@ -665,20 +831,34 @@ summary:focus-visible,
     }
 }
 
-/* Telefon: węższy nagłówek i stopka */
+/* Do 50rem logo, nawigacja, telefon i przełącznik motywu nie mieszczą się w jednym wierszu: nawigacja przechodzi do drugiego */
 
-@media (max-width: 40rem) {
+@media (max-width: 50rem) {
     .site-nav {
         order: 3;
         width: 100%;
     }
 
+    .site-phone {
+        margin-left: auto;
+    }
+}
+
+/* Telefon: węższy nagłówek i stopka; mniejsze minimalne odstępy, a przełącznik sięga w margines, żeby pierwszy wiersz zmieścił się od 360 px */
+
+@media (max-width: 40rem) {
     .site-nav ul {
         gap: var(--space-lg);
     }
 
     .site-header {
+        column-gap: var(--space-md);
         padding-inline: var(--space-lg);
+    }
+
+    .theme-toggle--site-header {
+        margin-right: calc(-1 * var(--space-lg));
+        margin-left: calc(-1 * var(--space-md));
     }
 
     .site-footer {

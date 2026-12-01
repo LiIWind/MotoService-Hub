@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></title>
+    <?php require __DIR__ . '/partials/theme-init.html.php'; ?>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/reservation-form.css">
+    <script src="/js/theme.js" defer></script>
 </head>
 <body class="reservation-page">
     <?php require __DIR__ . '/partials/client-header.html.php'; ?>
@@ -112,7 +114,7 @@
                         <?php endforeach; ?>
                     </ul>
                     <label class="upload">
-                        <img src="/images/icon-plus.svg" alt="" width="24" height="24">
+                        <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false"><use href="/images/icons.svg#plus"></use></svg>
                         Dodaj
                         <input
                             class="visually-hidden"
