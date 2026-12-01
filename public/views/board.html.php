@@ -5,113 +5,210 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/board.css">
 </head>
-<body>
+<body class="panel-page">
     <?php require __DIR__ . '/partials/panel-nav.html.php'; ?>
 
-    <main>
-        <h1>Tablica · wtorek, 3 listopada</h1>
-        <p>KR 4X21B czeka na zgodę klienta na tarcze (+410,00 zł) od 10:25. Stanowisko 2 stoi, następne zlecenie ma na nim o 11:00.</p>
-        <a href="tel:+48600112934">Zadzwoń do klienta</a>
-        <a href="#">Nowe zlecenie</a>
+    <main class="board">
+        <div class="board__head">
+            <div class="board__intro">
+                <h1 class="board__title">Tablica · wtorek, 3 listopada</h1>
+                <p class="board__summary">KR 4X21B czeka na zgodę klienta na tarcze (+410,00&nbsp;zł) od 10:25. Stanowisko 2 stoi, następne zlecenie ma na nim o 11:00.</p>
+            </div>
+            <div class="board__actions">
+                <a class="board__call" href="tel:+48600112934">Zadzwoń do klienta</a>
+                <a class="board__new" href="#">Nowe zlecenie</a>
+            </div>
+        </div>
 
-        <section aria-labelledby="schedule-heading">
-            <h2 id="schedule-heading">Harmonogram stanowisk, 7:00–18:00</h2>
-            <article>
-                <h3>Stanowisko 1 <small>kolumnowy</small></h3>
-                <ul>
-                    <li>7:00–12:00 · KWI 5520 · Rozrząd · W trakcie</li>
-                    <li>14:00–17:00 · KR 1PL86 · Sprzęgło · Zaplanowane</li>
-                </ul>
-            </article>
-            <article>
-                <h3>Stanowisko 2 <small>kolumnowy</small></h3>
-                <ul>
-                    <li>7:00–8:00 · KR 7T331 · Olej · Gotowe do odbioru</li>
-                    <li>9:00–11:00 · KR 4X21B · Hamulce · Czeka na klienta</li>
-                    <li>11:00–13:00 · KRA 22041 · Klima · Zaplanowane</li>
-                    <li>15:00–18:00 · KR 3MN10 · Amortyzatory · Zaplanowane</li>
-                </ul>
-            </article>
-            <article>
-                <h3>Stanowisko 3 <small>geometria</small></h3>
-                <ul>
-                    <li>8:00–9:00 · KR 9LM02 · Geometria · Gotowe do odbioru</li>
-                    <li>12:00–13:00 · KMY 0591 · Geometria · Zaplanowane</li>
-                </ul>
-            </article>
-            <article>
-                <h3>Stanowisko 4 <small>opony, diagnostyka</small></h3>
-                <ul>
-                    <li>7:00–9:00 · KR 8HH20 · Opony · Gotowe do odbioru</li>
-                    <li>10:00–11:00 · KWI 1203 · Diagnostyka · W trakcie</li>
-                </ul>
-            </article>
+        <section class="board__schedule" aria-labelledby="schedule-heading">
+            <h2 class="visually-hidden" id="schedule-heading">Harmonogram stanowisk, 7:00–18:00</h2>
+            <?php $firstHour = $timelineHours[0]; ?>
+            <div class="timeline" role="region" aria-labelledby="schedule-heading" tabindex="0">
+                <div class="timeline__inner" style="--now: <?= round(($currentTime['hour'] - $firstHour) / count($timelineHours), 4) ?>">
+                    <ol class="timeline__hours" aria-hidden="true">
+                        <?php foreach ($timelineHours as $hour): ?>
+                            <li><?= $hour ?>:00</li>
+                        <?php endforeach; ?>
+                    </ol>
+                    <?php foreach ($stations as $station): ?>
+                        <div class="timeline__station">
+                            <h3 class="timeline__name">
+                                <?= htmlspecialchars($station['name'], ENT_QUOTES, 'UTF-8') ?>
+                                <span class="timeline__type"><?= htmlspecialchars($station['type'], ENT_QUOTES, 'UTF-8') ?></span>
+                            </h3>
+                            <ul class="timeline__track">
+                                <?php foreach ($station['bookings'] as $booking): ?>
+                                    <?php
+                                    // Kolumny siatki to półgodziny od pierwszej godziny osi.
+                                    $colStart = (int) (($booking['from'] - $firstHour) * 2) + 1;
+                                    $colEnd = (int) (($booking['to'] - $firstHour) * 2) + 1;
+                                    $label = $booking['plate'] . ' · ' . $booking['service'];
+                                    $hours = sprintf('%d:%02d–%d:%02d', (int) $booking['from'], (int) round(fmod($booking['from'], 1) * 60), (int) $booking['to'], (int) round(fmod($booking['to'], 1) * 60));
+                                    ?>
+                                    <li
+                                        class="timeline__booking timeline__booking--<?= htmlspecialchars(str_replace('_', '-', $booking['status']), ENT_QUOTES, 'UTF-8') ?>"
+                                        style="--col-start: <?= $colStart ?>; --col-end: <?= $colEnd ?>"
+                                        title="<?= htmlspecialchars($hours . ' · ' . $label, ENT_QUOTES, 'UTF-8') ?>"
+                                    >
+                                        <span class="visually-hidden"><?= htmlspecialchars($hours, ENT_QUOTES, 'UTF-8') ?>, </span>
+                                        <span class="timeline__label"><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></span>
+                                        <span class="visually-hidden">, <?= htmlspecialchars($statusLabels[$booking['status']], ENT_QUOTES, 'UTF-8') ?></span>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
+                    <?php endforeach; ?>
+                    <p class="timeline__now">
+                        <span class="visually-hidden">Teraz: </span>
+                        <span class="timeline__now-label"><?= htmlspecialchars($currentTime['label'], ENT_QUOTES, 'UTF-8') ?></span>
+                    </p>
+                </div>
+            </div>
+            <ul class="timeline-legend">
+                <?php foreach (['ready', 'in_progress', 'waiting', 'planned'] as $legendStatus): ?>
+                    <li class="timeline-legend__item timeline-legend__item--<?= str_replace('_', '-', $legendStatus) ?>"><?= htmlspecialchars($statusLabels[$legendStatus], ENT_QUOTES, 'UTF-8') ?></li>
+                <?php endforeach; ?>
+            </ul>
         </section>
 
-        <section aria-labelledby="orders-heading">
-            <h2 id="orders-heading">Zlecenia</h2>
-            <nav aria-label="Filtr zleceń">
-                <ul>
-                    <li><a href="#" aria-current="true">Wszystkie 10</a></li>
-                    <li><a href="#">W trakcie 2</a></li>
-                    <li><a href="#">Czeka na klienta 1</a></li>
-                    <li><a href="#">Gotowe 3</a></li>
-                    <li><a href="#">Zaplanowane 4</a></li>
-                </ul>
-            </nav>
-            <table>
-                <thead>
-                    <tr>
-                        <th scope="col">Godz.</th>
-                        <th scope="col">Pojazd</th>
-                        <th scope="col">Usługa</th>
-                        <th scope="col">St.</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Kwota</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr><td>7:00</td><td>KR 7T331 <small>Toyota Yaris</small></td><td>Wymiana oleju</td><td>2</td><td>Gotowe do odbioru</td><td>289,00 zł</td></tr>
-                    <tr><td>7:00</td><td>KWI 5520 <small>Škoda Octavia</small></td><td>Rozrząd</td><td>1</td><td>W trakcie</td><td>1 450,00 zł</td></tr>
-                    <tr><td>7:00</td><td>KR 8HH20 <small>VW Golf</small></td><td>Wymiana opon</td><td>4</td><td>Gotowe do odbioru</td><td>160,00 zł</td></tr>
-                    <tr><td>8:00</td><td>KR 9LM02 <small>Škoda Fabia</small></td><td>Geometria kół</td><td>3</td><td>Gotowe do odbioru</td><td>180,00 zł</td></tr>
-                    <tr aria-current="true"><td>9:00</td><td>KR 4X21B <small>Toyota Corolla</small></td><td>Hamulce: klocki</td><td>2</td><td>Czeka na klienta</td><td>500,00 zł</td></tr>
-                    <tr><td>10:00</td><td>KWI 1203 <small>Kia Ceed</small></td><td>Diagnostyka</td><td>4</td><td>W trakcie</td><td>149,00 zł</td></tr>
-                </tbody>
-            </table>
-            <a href="#">Pokaż wszystkie 10</a>
-        </section>
+        <div class="board__bottom">
+            <section class="orders" aria-labelledby="orders-heading">
+                <h2 class="visually-hidden" id="orders-heading">Zlecenia</h2>
+                <nav class="orders__filters" aria-label="Filtr zleceń">
+                    <ul>
+                        <?php foreach ($orderFilters as $filter): ?>
+                            <li class="orders__filter orders__filter--<?= htmlspecialchars($filter['visibility'], ENT_QUOTES, 'UTF-8') ?>">
+                                <a href="#"<?= $filter['current'] ? ' aria-current="true"' : '' ?>>
+                                    <?= htmlspecialchars($filter['label'], ENT_QUOTES, 'UTF-8') ?>
+                                    <span class="orders__count"><?= (int) $filter['count'] ?></span>
+                                </a>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </nav>
 
-        <aside aria-labelledby="order-heading">
-            <h2 id="order-heading">KR 4X21B · Toyota Corolla</h2>
-            <p>Anna Kowalska · 600 112 934 · MS-2481</p>
-            <!-- TODO: Dodać pliki zdjęć zlecenia z prototypu i znaczniki img -->
-            <blockquote>
-                <p>„Piszczenie przy hamowaniu, szczególnie na mokrej nawierzchni. Od wczoraj świeci się kontrolka ABS.”</p>
-            </blockquote>
-            <form action="/board" method="post">
-                <fieldset>
-                    <legend>Status</legend>
-                    <label><input type="radio" name="status" value="in_progress"> W trakcie</label>
-                    <label><input type="radio" name="status" value="waiting" checked> Czeka na klienta <small>od 10:25</small></label>
-                    <label><input type="radio" name="status" value="ready"> Gotowe do odbioru</label>
-                    <label><input type="radio" name="status" value="cancelled"> Anulowana</label>
-                </fieldset>
-                <h3>Kosztorys</h3>
-                <table>
+                <table class="orders__table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Godz.</th>
+                            <th scope="col">Pojazd</th>
+                            <th scope="col">Usługa</th>
+                            <th scope="col"><abbr title="Stanowisko">St.</abbr></th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Kwota</th>
+                        </tr>
+                    </thead>
                     <tbody>
-                        <tr><th scope="row">Klocki hamulcowe przód</th><td>320,00 zł</td></tr>
-                        <tr><th scope="row">Robocizna 1,5 h</th><td>180,00 zł</td></tr>
-                        <tr><th scope="row">Tarcze przód i 0,5 h, czeka na zgodę</th><td>410,00 zł</td></tr>
-                        <tr><th scope="row">Razem</th><td><strong>500,00 zł</strong></td></tr>
+                        <?php foreach ($orders as $order): ?>
+                            <tr class="orders__row<?= $order['selected'] ? ' orders__row--selected' : '' ?>"<?= $order['selected'] ? ' aria-current="true"' : '' ?>>
+                                <td><?= htmlspecialchars($order['time'], ENT_QUOTES, 'UTF-8') ?></td>
+                                <td class="orders__vehicle">
+                                    <strong><?= htmlspecialchars($order['plate'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                    <span><?= htmlspecialchars($order['car'], ENT_QUOTES, 'UTF-8') ?></span>
+                                </td>
+                                <td><?= htmlspecialchars($order['service'], ENT_QUOTES, 'UTF-8') ?></td>
+                                <td><?= (int) $order['station'] ?></td>
+                                <td><span class="status status--<?= htmlspecialchars(str_replace('_', '-', $order['status']), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($statusLabels[$order['status']], ENT_QUOTES, 'UTF-8') ?></span></td>
+                                <td class="orders__amount"><?= htmlspecialchars($order['amount'], ENT_QUOTES, 'UTF-8') ?></td>
+                            </tr>
+                        <?php endforeach; ?>
                     </tbody>
                 </table>
-                <!-- TODO: Odblokować po dodaniu trasy POST /board i warstwy modelu -->
-                <button type="submit" disabled>Zapisz i powiadom klienta</button>
-                <p>Klient dostanie e-mail z nowym statusem i kosztorysem.</p>
-            </form>
-        </aside>
+
+                <!-- Na telefonie te same zlecenia jako lista dwuwierszowa (prototyp Mobile 05) -->
+                <ol class="orders__list">
+                    <?php foreach ($orders as $order): ?>
+                        <li class="orders__item"<?= $order['selected'] ? ' aria-current="true"' : '' ?>>
+                            <p class="orders__item-main">
+                                <span><?= htmlspecialchars($order['time'], ENT_QUOTES, 'UTF-8') ?>&ensp;<?= htmlspecialchars($order['plate'] . ' · ' . $order['service'], ENT_QUOTES, 'UTF-8') ?></span>
+                                <span class="orders__item-amount"><?= htmlspecialchars($order['amount'], ENT_QUOTES, 'UTF-8') ?></span>
+                            </p>
+                            <p class="orders__item-meta">
+                                <span><?= htmlspecialchars($order['car'], ENT_QUOTES, 'UTF-8') ?> · stanowisko <?= (int) $order['station'] ?></span>
+                                <span class="status status--<?= htmlspecialchars(str_replace('_', '-', $order['status']), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($statusLabels[$order['status']], ENT_QUOTES, 'UTF-8') ?></span>
+                            </p>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+
+                <a class="orders__more" href="#">Pokaż wszystkie 10</a>
+            </section>
+
+            <aside class="order" aria-labelledby="order-heading">
+                <span class="order__handle" aria-hidden="true"></span>
+                <div class="order__heading">
+                    <h2 class="order__title" id="order-heading"><?= htmlspecialchars($selectedOrder['plate'] . ' · ' . $selectedOrder['car'], ENT_QUOTES, 'UTF-8') ?></h2>
+                    <p class="order__meta">
+                        <span class="text-wide"><?= htmlspecialchars($selectedOrder['client'] . ' · ' . $selectedOrder['phone'] . ' · ' . $selectedOrder['number'], ENT_QUOTES, 'UTF-8') ?></span>
+                        <span class="text-phone"><?= htmlspecialchars($selectedOrder['serviceLine'], ENT_QUOTES, 'UTF-8') ?></span>
+                    </p>
+                </div>
+                <ul class="order__photos">
+                    <?php foreach ($selectedOrder['photos'] as $photo): ?>
+                        <li>
+                            <img
+                                src="<?= htmlspecialchars($photo['src'], ENT_QUOTES, 'UTF-8') ?>"
+                                alt="<?= htmlspecialchars($photo['alt'], ENT_QUOTES, 'UTF-8') ?>"
+                                width="80"
+                                height="80"
+                                loading="lazy"
+                            >
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <blockquote class="order__issue">
+                    <p><?= htmlspecialchars($selectedOrder['issue'], ENT_QUOTES, 'UTF-8') ?></p>
+                </blockquote>
+                <form class="order__form" action="/board" method="post">
+                    <fieldset class="order__statuses">
+                        <legend class="order__legend">Status</legend>
+                        <?php foreach ($selectedOrder['statusOptions'] as $option): ?>
+                            <label class="order__option">
+                                <input type="radio" name="status" value="<?= htmlspecialchars($option['value'], ENT_QUOTES, 'UTF-8') ?>"<?= $option['checked'] ? ' checked' : '' ?>>
+                                <span class="status status--<?= htmlspecialchars(str_replace('_', '-', $option['value']), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($statusLabels[$option['value']], ENT_QUOTES, 'UTF-8') ?></span>
+                                <?php if ($option['note'] !== ''): ?>
+                                    <small class="order__note">
+                                        <span class="text-wide"><?= htmlspecialchars($option['note'], ENT_QUOTES, 'UTF-8') ?></span>
+                                        <span class="text-phone"><?= htmlspecialchars($option['noteShort'], ENT_QUOTES, 'UTF-8') ?></span>
+                                    </small>
+                                <?php endif; ?>
+                            </label>
+                        <?php endforeach; ?>
+                    </fieldset>
+
+                    <div class="order__estimate">
+                        <h3 class="order__estimate-heading">Kosztorys</h3>
+                        <table class="order__estimate-table">
+                            <tbody>
+                                <?php foreach ($selectedOrder['estimate'] as $row): ?>
+                                    <tr<?= $row['pending'] ? ' class="order__pending"' : '' ?>>
+                                        <th scope="row"><?= htmlspecialchars($row['label'], ENT_QUOTES, 'UTF-8') ?></th>
+                                        <td><?= htmlspecialchars($row['amount'], ENT_QUOTES, 'UTF-8') ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <tr class="order__total">
+                                    <th scope="row">Razem</th>
+                                    <td><?= htmlspecialchars($selectedOrder['total'], ENT_QUOTES, 'UTF-8') ?></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="order__phone-total">
+                        <span>Kosztorys</span>
+                        <strong><?= htmlspecialchars($selectedOrder['total'], ENT_QUOTES, 'UTF-8') ?></strong>
+                    </p>
+
+                    <!-- TODO: Odblokować po dodaniu trasy POST /board i warstwy modelu -->
+                    <button class="button button--dark" type="submit" disabled>Zapisz i powiadom klienta</button>
+                    <p class="order__notice">
+                        <span class="text-wide"><?= htmlspecialchars($selectedOrder['notice'], ENT_QUOTES, 'UTF-8') ?></span>
+                        <span class="text-phone"><?= htmlspecialchars($selectedOrder['noticeShort'], ENT_QUOTES, 'UTF-8') ?></span>
+                    </p>
+                </form>
+            </aside>
+        </div>
     </main>
 </body>
 </html>

@@ -6,7 +6,7 @@
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
-<body>
+<body class="panel-page">
     <?php require __DIR__ . '/partials/panel-nav.html.php'; ?>
 
     <main>

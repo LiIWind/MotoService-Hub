@@ -401,26 +401,8 @@
     background-image: url("/images/icon-check.svg");
 }
 
-.button {
+.summary .button {
     width: 100%;
-    height: 3.25rem;
-    padding-inline: var(--space-xl);
-    border: 0;
-    border-radius: var(--radius-control);
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color var(--transition-fast);
-}
-
-.button:hover:not(:disabled) {
-    background: var(--color-accent-hover);
-}
-
-.button:disabled {
-    cursor: not-allowed;
 }
 
 .summary__footnote {
