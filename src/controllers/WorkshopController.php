@@ -44,6 +44,17 @@ final class WorkshopController extends AppController
             'panelUserInitials' => 'EA',
             'panelUserKind' => 'admin',
             'panelScreenTitle' => 'Przychody · 2026',
+            'kpis' => $this->sampleKpis(),
+            'chartMax' => 50000,
+            'chartTicks' => [
+                ['value' => 0, 'label' => '0'],
+                ['value' => 25000, 'label' => '25 tys.'],
+                ['value' => 50000, 'label' => '50 tys.'],
+            ],
+            'monthlyRevenue' => $this->sampleMonthlyRevenue(),
+            'cronJobs' => $this->sampleCronJobs(),
+            'cronCancelledThisMonth' => 6,
+            'monthlySummary' => $this->sampleMonthlySummary(),
         ]);
     }
 
@@ -142,6 +153,77 @@ final class WorkshopController extends AppController
             'total' => '500,00 zł',
             'notice' => 'Klient dostanie e-mail z nowym statusem i kosztorysem.',
             'noticeShort' => 'Klient dostanie e-mail z kosztorysem: 500,00 zł.',
+        ];
+    }
+
+    // Przykładowe dane z prototypu w Figmie, dopóki nie powstanie warstwa modelu.
+    private function sampleKpis(): array
+    {
+        return [
+            ['value' => '48 920 zł', 'label' => 'Przychód', 'note' => 'październik 2026'],
+            ['value' => '142', 'label' => 'Zlecenia zakończone', 'note' => 'październik 2026'],
+            ['value' => '344,51 zł', 'label' => 'Średnia wartość zlecenia', 'note' => '48 920 zł / 142 zlecenia'],
+            ['value' => '384 590 zł', 'label' => 'Od początku roku', 'note' => 'styczeń–październik'],
+        ];
+    }
+
+    // Czerwiec–październik z zestawienia miesięcznego, styczeń–maj odczytane z wysokości słupków w prototypie,
+    // maj podniesiony o 120 zł, żeby suma zgadzała się z kafelkiem „Od początku roku” (384 590 zł).
+    // null = miesiąc jeszcze trwa, więc nie ma danych.
+    private function sampleMonthlyRevenue(): array
+    {
+        return [
+            ['month' => 'sty', 'monthName' => 'styczeń', 'amount' => 31140, 'current' => false],
+            ['month' => 'lut', 'monthName' => 'luty', 'amount' => 29770, 'current' => false],
+            ['month' => 'mar', 'monthName' => 'marzec', 'amount' => 35230, 'current' => false],
+            ['month' => 'kwi', 'monthName' => 'kwiecień', 'amount' => 38410, 'current' => false],
+            ['month' => 'maj', 'monthName' => 'maj', 'amount' => 41030, 'current' => false],
+            ['month' => 'cze', 'monthName' => 'czerwiec', 'amount' => 39200, 'current' => false],
+            ['month' => 'lip', 'monthName' => 'lipiec', 'amount' => 36490, 'current' => false],
+            ['month' => 'sie', 'monthName' => 'sierpień', 'amount' => 40790, 'current' => false],
+            ['month' => 'wrz', 'monthName' => 'wrzesień', 'amount' => 43610, 'current' => false],
+            ['month' => 'paź', 'monthName' => 'październik', 'amount' => 48920, 'current' => true],
+            ['month' => 'lis', 'monthName' => 'listopad', 'amount' => null, 'current' => false],
+            ['month' => 'gru', 'monthName' => 'grudzień', 'amount' => null, 'current' => false],
+        ];
+    }
+
+    private function sampleCronJobs(): array
+    {
+        return [
+            [
+                'name' => 'Przypomnienia o wizytach',
+                'state' => 'działa',
+                'schedule' => 'co godzinę, o pełnej',
+                'lastRun' => 'Ostatnio 14:00: 6 e-maili o wizytach zaplanowanych na jutro.',
+                'nextRun' => '15:00',
+            ],
+            [
+                'name' => 'Anulowanie niepotwierdzonych',
+                'state' => 'działa',
+                'schedule' => 'co godzinę, 15 minut po pełnej',
+                'lastRun' => 'Ostatnio 14:15: 2 rezerwacje bez potwierdzenia po 24 h, 4 godziny wróciły na tablicę.',
+                'nextRun' => '15:15',
+            ],
+            [
+                'name' => 'Sprzątanie /uploads',
+                'state' => 'działa',
+                'schedule' => 'codziennie o 3:00',
+                'lastRun' => 'Ostatnio 3:00: usunięto 4 zdjęcia bez rezerwacji.',
+                'nextRun' => 'jutro 3:00',
+            ],
+        ];
+    }
+
+    // Zmiana m/m ze znakiem w tekście, a 'trend' wybiera kolor (stan nie jest przekazywany samym kolorem).
+    private function sampleMonthlySummary(): array
+    {
+        return [
+            ['month' => 'Październik 2026', 'orders' => 142, 'revenue' => '48 920,00 zł', 'average' => '344,51 zł', 'cancelled' => 6, 'change' => '+12,2%', 'trend' => 'up'],
+            ['month' => 'Wrzesień 2026', 'orders' => 134, 'revenue' => '43 610,00 zł', 'average' => '325,45 zł', 'cancelled' => 6, 'change' => '+6,9%', 'trend' => 'up'],
+            ['month' => 'Sierpień 2026', 'orders' => 121, 'revenue' => '40 790,00 zł', 'average' => '337,11 zł', 'cancelled' => 5, 'change' => '+11,8%', 'trend' => 'up'],
+            ['month' => 'Lipiec 2026', 'orders' => 115, 'revenue' => '36 490,00 zł', 'average' => '317,22 zł', 'cancelled' => 9, 'change' => '−6,9%', 'trend' => 'down'],
+            ['month' => 'Czerwiec 2026', 'orders' => 119, 'revenue' => '39 200,00 zł', 'average' => '329,41 zł', 'cancelled' => 4, 'change' => '−4,4%', 'trend' => 'down'],
         ];
     }
 }

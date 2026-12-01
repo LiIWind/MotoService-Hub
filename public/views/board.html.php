@@ -13,12 +13,12 @@
     <main class="board">
         <div class="board__head">
             <div class="board__intro">
-                <h1 class="board__title">Tablica · wtorek, 3 listopada</h1>
+                <h1 class="panel-title">Tablica · wtorek, 3 listopada</h1>
                 <p class="board__summary">KR 4X21B czeka na zgodę klienta na tarcze (+410,00&nbsp;zł) od 10:25. Stanowisko 2 stoi, następne zlecenie ma na nim o 11:00.</p>
             </div>
             <div class="board__actions">
                 <a class="board__call" href="tel:+48600112934">Zadzwoń do klienta</a>
-                <a class="board__new" href="#">Nowe zlecenie</a>
+                <a class="panel-action" href="#">Nowe zlecenie</a>
             </div>
         </div>
 
