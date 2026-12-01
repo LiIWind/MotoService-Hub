@@ -5,7 +5,6 @@
 
 .site-header,
 .visit__lead,
-.visit-text-long,
 .visit-decision__cost,
 .visit-photo,
 .visit-estimate,
@@ -351,7 +350,6 @@
 
 @media (min-width: 40rem) {
     .visit-appbar,
-    .visit-text-short,
     .visit-decision__photo,
     .visit-decision__totals {
         display: none;
@@ -371,10 +369,6 @@
 
     .visit-history {
         display: grid;
-    }
-
-    .visit-text-long {
-        display: inline;
     }
 
     .visit__intro {

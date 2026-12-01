@@ -21,8 +21,8 @@
     <main class="visit">
         <div class="visit__intro">
             <h1 class="visit__title">
-                <span class="visit-text-long">Corolla czeka na Twoją decyzję</span>
-                <span class="visit-text-short">Wymienić tarcze za 410,00&nbsp;zł?</span>
+                <span class="text-wide">Corolla czeka na Twoją decyzję</span>
+                <span class="text-phone">Wymienić tarcze za 410,00&nbsp;zł?</span>
             </h1>
             <p class="visit__lead">Mechanik zatrzymał pracę na stanowisku 2 o 10:25 i pyta o wymianę tarcz. Bez Twojej zgody skończy tylko klocki.</p>
         </div>
@@ -36,8 +36,8 @@
                     </figcaption>
                     <blockquote class="visit-decision__text">
                         <p>
-                            <span class="visit-text-long"><?= htmlspecialchars($mechanicQuestion['quote'], ENT_QUOTES, 'UTF-8') ?></span>
-                            <span class="visit-text-short"><?= htmlspecialchars($mechanicQuestion['quoteShort'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <span class="text-wide"><?= htmlspecialchars($mechanicQuestion['quote'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <span class="text-phone"><?= htmlspecialchars($mechanicQuestion['quoteShort'], ENT_QUOTES, 'UTF-8') ?></span>
                         </p>
                     </blockquote>
                 </figure>
@@ -61,8 +61,8 @@
                     <div class="visit-decision__actions">
                         <!-- TODO: Odblokować po dodaniu trasy POST /visits i warstwy modelu -->
                         <button class="button" type="submit" name="decision" value="accept" disabled>
-                            <span class="visit-text-long"><?= htmlspecialchars($mechanicQuestion['acceptLabel'], ENT_QUOTES, 'UTF-8') ?></span>
-                            <span class="visit-text-short"><?= htmlspecialchars($mechanicQuestion['acceptLabelShort'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <span class="text-wide"><?= htmlspecialchars($mechanicQuestion['acceptLabel'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <span class="text-phone"><?= htmlspecialchars($mechanicQuestion['acceptLabelShort'], ENT_QUOTES, 'UTF-8') ?></span>
                         </button>
                         <button class="button button--outline" type="submit" name="decision" value="decline" disabled><?= htmlspecialchars($mechanicQuestion['declineLabel'], ENT_QUOTES, 'UTF-8') ?></button>
                     </div>
@@ -87,8 +87,8 @@
                         <li class="visit-progress__step"<?= $step['current'] ? ' aria-current="step"' : '' ?>>
                             <h3 class="visit-progress__title"><?= htmlspecialchars($step['title'], ENT_QUOTES, 'UTF-8') ?></h3>
                             <p class="visit-progress__detail">
-                                <span class="visit-text-long"><?= htmlspecialchars($step['detail'], ENT_QUOTES, 'UTF-8') ?></span>
-                                <span class="visit-text-short"><?= htmlspecialchars($step['detailShort'], ENT_QUOTES, 'UTF-8') ?></span>
+                                <span class="text-wide"><?= htmlspecialchars($step['detail'], ENT_QUOTES, 'UTF-8') ?></span>
+                                <span class="text-phone"><?= htmlspecialchars($step['detailShort'], ENT_QUOTES, 'UTF-8') ?></span>
                             </p>
                         </li>
                     <?php endforeach; ?>
