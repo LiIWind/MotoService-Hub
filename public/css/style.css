@@ -13,6 +13,14 @@
     --color-on-ink-muted: #a6a49c;
     --color-accent: #2456d6;
     --color-on-accent: #ffffff;
+    --color-stone: #bdbbb5;
+    --color-stone-dark: #8e8c84;
+    --color-accent-deep: #1d46b3;
+    --color-on-accent-line: rgb(255 255 255 / 45%);
+
+    /* Jasne pole na niebieskim tle (przycisk w formularzu statusu); w obu motywach jasne z ciemnym tekstem */
+    --color-sheet: #ffffff;
+    --color-on-sheet: #26251e;
 
     /* Akcent jako tekst lub cienka linia; w motywie ciemnym jaśniejszy niż akcent wypełnień */
     --color-accent-text: var(--color-accent);
@@ -101,6 +109,11 @@ html[data-theme="dark"] {
     --color-on-ink-muted: #5a5850;
     --color-accent: #3560dc;
     --color-on-accent: #ffffff;
+    --color-stone: #4a4940;
+    --color-stone-dark: #75736b;
+    --color-accent-deep: #2448b0;
+    --color-sheet: #e6e4df;
+    --color-on-sheet: #1f1e19;
     --color-accent-text: #8aa8f5;
     --color-inverse: #34332b;
     --color-inverse-raised: #403f36;
@@ -180,7 +193,11 @@ summary:focus-visible,
 
 /* Wspólne komponenty: przycisk i status zlecenia */
 
+/* Także jako link (<a class="button">): treść wyśrodkowana w pionie, bez podkreślenia */
 .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     height: 3.25rem;
     padding-inline: var(--space-xl);
     border: 0;
@@ -189,6 +206,9 @@ summary:focus-visible,
     color: var(--color-on-accent);
     font: inherit;
     font-weight: 600;
+    text-decoration: none;
+    /* Libre Franklin ma więcej miejsca nad literami niż pod nimi; przycięcie do wysokości wersalików centruje napis optycznie */
+    text-box: trim-both cap alphabetic;
     cursor: pointer;
     transition: background-color var(--transition-fast);
 }

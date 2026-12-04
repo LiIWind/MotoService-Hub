@@ -1,0 +1,1143 @@
+/* Strona główna (home.html.php) według prototypu Web 01; tokeny, przycisk i przełącznik motywu są w style.css.
+   Prototyp nie ma mobilnej wersji tej strony (Mobile 01 to ekran zalogowanego klienta), więc telefon to układ jednej kolumny
+   z tych samych sekcji: od 40rem dochodzą kolumny, od 75rem układ jak w Web 01. */
+
+.home-page {
+    /* Margines boczny sekcji: 12 px jak w prototypie, a na ekranach szerszych niż 1440 px treść zostaje na środku */
+    --home-gutter: max(var(--space-md), calc((100% - 88.5rem) / 2));
+    --home-section-gap: clamp(5rem, 14vw, 12.5rem);
+}
+
+.home-title {
+    margin: 0;
+    font-size: clamp(2.25rem, 1.2rem + 4.5vw, var(--text-display));
+    font-weight: 700;
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-display);
+}
+
+.home-lead {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-lead);
+    line-height: var(--leading-serif);
+}
+
+/* Arkusz zdjęć z tekstem powitalnym, na całą szerokość ekranu (kolumny rosną razem z oknem).
+   Telefon: tylko środkowa kolumna (kadr i tekst) */
+
+.hero {
+    display: grid;
+    gap: var(--space-md);
+    padding: var(--space-md) var(--space-md) 0;
+}
+
+.hero__column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+}
+
+.hero__column:not(:nth-child(3)) {
+    display: none;
+}
+
+.hero-photo {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.hero-photo__image {
+    display: block;
+    width: 100%;
+    object-fit: cover;
+}
+
+.hero-photo--short .hero-photo__image {
+    height: 14.5rem;
+}
+
+.hero-photo--medium .hero-photo__image {
+    height: 17rem;
+}
+
+.hero-photo--tall .hero-photo__image {
+    height: 25.75rem;
+}
+
+.hero-photo__caption {
+    display: flex;
+    align-items: center;
+    min-height: 1.75rem;
+    padding-inline: 0.625rem;
+    font-size: var(--text-caption);
+}
+
+.hero-photo__caption--surface {
+    background: var(--color-surface);
+    color: var(--color-ink);
+}
+
+.hero-photo__caption--stone {
+    background: var(--color-stone);
+    color: var(--color-ink);
+}
+
+.hero-photo__caption--inverse {
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
+}
+
+.hero-photo__caption--inverse-raised {
+    background: var(--color-inverse-raised);
+    color: var(--color-on-inverse);
+}
+
+/* Dolny kadr środkowej kolumny jest tylko w arkuszu od tabletu */
+.hero__intro ~ .hero-photo {
+    display: none;
+}
+
+.hero__intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xl);
+    min-height: 25.625rem;
+    padding: var(--space-2xl);
+    background: var(--color-inverse);
+    box-shadow: var(--shadow-inverse);
+    color: var(--color-on-inverse);
+}
+
+/* Na ciemnej karcie niebieski obrys fokusu ma za mały kontrast, więc jest w kolorze tekstu */
+.hero__intro :focus-visible {
+    outline-color: var(--color-on-inverse);
+}
+
+.hero__brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+}
+
+.hero__brand {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin: 0;
+    font-size: clamp(1.375rem, 1rem + 1.5vw, var(--text-title));
+    font-weight: 700;
+    letter-spacing: var(--tracking-brand);
+}
+
+.theme-toggle--hero {
+    margin: calc(-1 * var(--space-sm));
+}
+
+.theme-toggle--hero:hover {
+    background: var(--color-inverse-raised);
+}
+
+.hero__title {
+    max-width: 26rem;
+    margin: 0;
+    font-size: 2.5rem;
+    font-weight: 700;
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-display);
+}
+
+.hero__lead {
+    max-width: 26rem;
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    line-height: 1.45;
+}
+
+.hero__action {
+    align-self: flex-start;
+    height: 3rem;
+}
+
+.hero__nav {
+    margin-top: auto;
+}
+
+.hero__nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-2xl);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hero__nav a:hover,
+.services__more a:hover,
+.service__link:hover {
+    text-decoration-thickness: 2px;
+}
+
+/* Tablica stanowisk */
+
+.slots {
+    display: grid;
+    gap: var(--space-4xl);
+    padding: clamp(4rem, 12vw, 10rem) var(--home-gutter) 0;
+}
+
+.slots__intro {
+    display: grid;
+    gap: var(--space-xl) var(--space-sm);
+}
+
+.slots__title {
+    max-width: 44rem;
+}
+
+.slots__side {
+    display: grid;
+    gap: var(--space-xl);
+}
+
+.slots__side .home-lead {
+    max-width: 36.5rem;
+}
+
+.day-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.day-tabs__link {
+    display: block;
+    padding: 0.625rem var(--space-lg);
+    background: var(--color-raised);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--transition-fast);
+}
+
+.day-tabs__link:hover {
+    background: var(--color-tile-hover);
+}
+
+.day-tabs__link[aria-current] {
+    background: var(--color-ink);
+    color: var(--color-on-ink);
+}
+
+/* Tabela 11 godzin potrzebuje ok. 88rem szerokości, więc węższy ekran musiałby ją przewijać w bok. Do 90rem (1440 px)
+   każdy wiersz tabeli jest więc kartą stanowiska: nazwa, a pod nią pola po kolei, każde z własną godziną (.slot__time).
+   Zlecenia zajmują całą szerokość karty, wolne godziny układają się obok siebie. */
+.slots__table,
+.slots__table tbody,
+.slots__row,
+.slots__table th,
+.slots__table td {
+    display: block;
+}
+
+.slots__table thead {
+    display: none;
+}
+
+.slots__table tbody {
+    display: grid;
+    gap: var(--space-4xl) var(--space-xl);
+}
+
+.slots__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+}
+
+.slots__station,
+.slot--busy,
+.slot--selected {
+    flex: 1 1 100%;
+}
+
+.slot--free {
+    flex: 1 1 5.5rem;
+}
+
+.slot__time {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: var(--text-caption);
+    font-weight: 400;
+}
+
+.slot--busy .slot__time {
+    color: var(--color-on-inverse-muted);
+}
+
+.slot--free .slot__time {
+    color: var(--color-ink);
+    font-weight: 600;
+}
+
+.slots__table th,
+.slots__table td {
+    padding: 0;
+    text-align: left;
+    vertical-align: top;
+}
+
+.slots__table small {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: var(--text-caption);
+    font-weight: 400;
+}
+
+.slots__day,
+.slots__hour {
+    font-size: var(--text-caption);
+}
+
+.slots__day {
+    width: 14.25rem;
+    font-weight: 600;
+}
+
+.slots__hour {
+    color: var(--color-muted);
+    font-weight: 400;
+}
+
+.slots__station {
+    padding: 0.875rem;
+    background: var(--color-surface);
+    font-size: var(--text-lead);
+    font-weight: 700;
+}
+
+.slots__table .slots__station {
+    padding: 0.875rem;
+}
+
+.slots__station small {
+    margin-top: var(--space-2xs);
+    color: var(--color-ink-raised);
+}
+
+.slots__table .slot--busy,
+.slots__table .slot--selected {
+    padding: 0.875rem;
+}
+
+.slot--busy,
+.slot--selected {
+    white-space: nowrap;
+}
+
+.slot--busy {
+    background: var(--color-inverse);
+    box-shadow: var(--shadow-inverse);
+    color: var(--color-on-inverse);
+    font-weight: 700;
+}
+
+.slot--busy small {
+    color: var(--color-on-inverse-muted);
+}
+
+.slot--selected {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+}
+
+.slot--selected strong {
+    font-size: var(--text-lead);
+}
+
+.slot--free {
+    background: var(--color-raised);
+}
+
+.slot--free a {
+    display: block;
+    height: 100%;
+    padding: 0.875rem;
+    color: var(--color-muted);
+    font-size: var(--text-caption);
+    text-decoration: none;
+    transition: background-color var(--transition-fast);
+}
+
+.slot--free a:hover {
+    background: var(--color-tile-hover);
+    color: var(--color-ink);
+}
+
+.slots__summary {
+    margin: 0;
+    color: var(--color-muted);
+}
+
+/* Jak to działa. W prototypie sekcja ma to samo tło co tablica stanowisk nad nią i obie zlewały się w jedną,
+   więc jest pasem w kolorze surface na całą szerokość ekranu. Pas styka się z sekcją Co dostajesz (jaśniejsza komórka
+   i ciemne wiersze), żeby między nimi nie zostawała pusta szczelina w kolorze tła strony */
+
+.process {
+    margin-top: var(--home-section-gap);
+    padding: clamp(3rem, 8vw, 6rem) var(--home-gutter);
+    background: var(--color-surface);
+}
+
+.process__title {
+    max-width: 36.5rem;
+}
+
+.process__lead {
+    max-width: 29.25rem;
+    margin-top: var(--space-xl);
+}
+
+/* Rysunek ma sens dopiero w pełnej szerokości; na telefonie kwadraty byłyby wielkości kropek */
+.process__diagram {
+    display: none;
+    width: 100%;
+    height: auto;
+    margin-top: var(--space-5xl);
+}
+
+.process__steps {
+    display: grid;
+    gap: var(--space-2xl) var(--space-sm);
+    margin: var(--space-5xl) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.process__step-title {
+    margin: 0 0 var(--space-sm);
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.process__step-text {
+    max-width: 21.75rem;
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    line-height: var(--leading-serif);
+}
+
+/* Co dostajesz: jasna komórka ze zdaniem i ciemne wiersze */
+
+.updates {
+    display: grid;
+}
+
+.updates__intro {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-6xl);
+    padding: var(--space-5xl) var(--space-md) var(--space-4xl);
+    background: var(--color-raised);
+}
+
+.updates__title {
+    max-width: 40rem;
+    margin: 0;
+    font-size: clamp(2.25rem, 1.2rem + 4vw, 3.25rem);
+    font-weight: 700;
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-display);
+}
+
+.updates__title-line {
+    display: block;
+}
+
+.updates__title-line--end {
+    text-align: right;
+}
+
+.updates__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-2xl);
+}
+
+.updates__lead {
+    max-width: 18.75rem;
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-lead);
+    line-height: var(--leading-serif);
+}
+
+.updates__action {
+    height: 3rem;
+}
+
+.updates__list {
+    display: grid;
+    grid-auto-rows: 1fr;
+}
+
+.update {
+    display: grid;
+    align-content: start;
+    gap: var(--space-md) var(--space-lg);
+    padding: var(--space-3xl);
+    background: var(--color-inverse);
+    box-shadow: var(--shadow-inverse);
+    color: var(--color-on-inverse);
+}
+
+.update:nth-child(even) {
+    background: var(--color-inverse-raised);
+}
+
+.update__title {
+    margin: 0;
+    font-size: 1.625rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.update__text {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    line-height: var(--leading-serif);
+}
+
+.update__tags {
+    margin: 0;
+    color: var(--color-on-inverse-muted);
+    line-height: 1.45;
+}
+
+/* Usługi i ceny. Telefon i tablet: rozwijana lista. Od 75rem talia kart: zwinięta usługa to grzbiet szerokości 120 px */
+
+.services {
+    padding: var(--home-section-gap) var(--home-gutter) 0;
+}
+
+.services__title {
+    margin: 0 0 var(--space-5xl);
+    font-size: clamp(2.5rem, 1.2rem + 5vw, 4rem);
+    font-weight: 700;
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-display);
+}
+
+.services__deck {
+    display: grid;
+    gap: var(--space-sm);
+}
+
+.service {
+    transition: background-color var(--transition-fast);
+}
+
+.service:nth-child(3n + 1) {
+    background: var(--color-raised);
+}
+
+.service:nth-child(3n + 2) {
+    background: var(--color-surface);
+}
+
+.service:nth-child(3n) {
+    background: var(--color-stone);
+}
+
+/* Nazwa (summary) ma wewnętrzny odstęp karty, więc na zwiniętej usłudze kliknąć można w cały kafelek, nie tylko w napis */
+.service__name {
+    display: block;
+    padding: var(--space-xl) var(--space-lg);
+    font-size: var(--text-heading);
+    font-weight: 700;
+    line-height: 1.1;
+    list-style: none;
+    cursor: pointer;
+}
+
+.service:not([open]):hover {
+    background: var(--color-tile-hover);
+}
+
+.service[open] .service__name {
+    padding-bottom: 0.875rem;
+}
+
+.service__name::-webkit-details-marker {
+    display: none;
+}
+
+/* Na grzbiecie nazwa wychodzi poza kartę i jest przycięta, więc fokus obrysowuje całą kartę zamiast samej nazwy */
+.service__name:focus-visible {
+    outline: none;
+}
+
+.service:has(.service__name:focus-visible) {
+    outline: var(--border-thick) solid var(--color-focus);
+    outline-offset: calc(-1 * var(--border-thick));
+}
+
+.service__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xl);
+    padding: 0 var(--space-lg) var(--space-xl);
+}
+
+.service__text {
+    max-width: 32.5rem;
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    line-height: var(--leading-serif);
+}
+
+.service__details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm) var(--space-lg);
+    margin: 0;
+    font-size: 1rem;
+}
+
+.service__link {
+    font-weight: 600;
+}
+
+.services__more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xl);
+    margin: var(--space-5xl) 0 0;
+    font-size: var(--text-lead);
+}
+
+.services__more a {
+    font-weight: 600;
+}
+
+/* Pytania przed wizytą */
+
+.faq {
+    margin-top: var(--home-section-gap);
+}
+
+.faq__title {
+    display: flex;
+    align-items: flex-end;
+    min-height: clamp(12rem, 30vw, 22.5rem);
+    margin: 0;
+    padding: var(--space-4xl) var(--home-gutter) var(--space-6xl);
+    background: var(--color-inverse);
+    box-shadow: var(--shadow-inverse);
+    color: var(--color-on-inverse);
+    font-size: clamp(2.75rem, 1rem + 8vw, 6.25rem);
+    font-weight: 700;
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-display);
+}
+
+.faq__list {
+    margin: 0;
+}
+
+.faq__item {
+    display: grid;
+    gap: var(--space-md) var(--space-sm);
+    padding: var(--space-5xl) var(--home-gutter);
+}
+
+.faq__item:nth-child(even) {
+    background: var(--color-raised);
+}
+
+.faq__question {
+    max-width: 36.5rem;
+    font-size: clamp(1.375rem, 1rem + 1.5vw, 1.875rem);
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.faq__answer {
+    max-width: 44rem;
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-time);
+    line-height: var(--leading-serif);
+}
+
+/* Sprawdź status naprawy: niebieski pas z paskiem zdjęć */
+
+.status-check {
+    display: grid;
+    gap: var(--space-5xl);
+    padding: var(--space-6xl) 0 4rem;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+}
+
+/* Na niebieskim tle obrys fokusu jest jasny */
+.status-check :focus-visible {
+    outline-color: var(--color-sheet);
+}
+
+/* Pasek zaczyna się 40 px przed lewą krawędzią i jest ucięty po obu stronach, jak w prototypie */
+.status-check__strip {
+    display: flex;
+    gap: var(--space-sm);
+    height: 9.375rem;
+    margin-bottom: var(--space-4xl);
+    overflow: hidden;
+}
+
+.status-check__photo {
+    flex: none;
+    height: 100%;
+    object-fit: cover;
+}
+
+.status-check__photo:first-child {
+    margin-left: -2.5rem;
+}
+
+.status-check__photo--narrow {
+    width: 7.0625rem;
+}
+
+.status-check__photo--square {
+    width: 9.375rem;
+}
+
+.status-check__photo--wide {
+    width: 14.0625rem;
+}
+
+.status-check__title,
+.status-check__form,
+.status-check__notes {
+    margin: 0;
+    padding-inline: var(--home-gutter);
+}
+
+.status-check__title {
+    font-size: clamp(2.25rem, 1.2rem + 4.5vw, 3.75rem);
+    font-weight: 700;
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-display);
+}
+
+.status-check__form {
+    display: grid;
+    gap: var(--space-sm);
+}
+
+.status-check__input,
+.status-check__submit {
+    width: 100%;
+    height: 4rem;
+    padding: 0 var(--space-lg);
+    border: 0;
+    border-radius: 0;
+    font: inherit;
+    font-size: var(--text-time);
+    text-align: center;
+}
+
+/* Pole ma ramkę, a przy wpisywaniu ramka się rozjaśnia, przy dolnej krawędzi od środka wyrasta gruba kreska
+   (tło gradientowe o rosnącej szerokości), a podpowiedź blednie: od razu widać, które pole jest aktywne */
+.status-check__input {
+    border: 1.5px solid var(--color-on-accent-line);
+    background:
+        linear-gradient(var(--color-on-accent), var(--color-on-accent)) center bottom / 0 0.25rem no-repeat,
+        var(--color-accent-deep);
+    caret-color: var(--color-on-accent);
+    color: var(--color-on-accent);
+    transition: border-color var(--transition-fast), background-size 250ms ease-out;
+}
+
+.status-check__input::placeholder {
+    color: var(--color-on-accent);
+    opacity: 1;
+    transition: opacity 200ms ease-out;
+}
+
+.status-check__input:hover {
+    border-color: var(--color-on-accent);
+}
+
+.status-check__input:focus,
+.status-check__input:not(:placeholder-shown) {
+    border-color: var(--color-on-accent);
+    background-size: 100% 0.25rem, auto;
+}
+
+.status-check__input:focus::placeholder {
+    opacity: 0.55;
+}
+
+.status-check__submit {
+    background: var(--color-sheet);
+    color: var(--color-on-sheet);
+    cursor: pointer;
+}
+
+.status-check__submit:hover {
+    text-decoration: underline;
+}
+
+.status-check__notes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-xs) var(--space-2xl);
+    font-size: var(--text-caption);
+}
+
+.status-check__notes p {
+    margin: 0;
+}
+
+/* Stopka z nazwą z bloków. Rozmiary nazwy w jednostkach cqi (procent szerokości stopki), więc nazwa zawsze mieści się w wierszu */
+
+.home-footer {
+    display: grid;
+    grid-template-areas:
+        "wordmark"
+        "nav"
+        "contact"
+        "legal"
+        "action";
+    gap: var(--space-5xl) var(--space-sm);
+    max-width: var(--page-width);
+    margin-inline: auto;
+    padding: var(--home-section-gap) var(--space-md) var(--space-5xl);
+    container-type: inline-size;
+}
+
+.wordmark {
+    display: flex;
+    grid-area: wordmark;
+    align-items: flex-end;
+    gap: 0.25rem;
+    height: 21.2cqi;
+    margin: 0;
+}
+
+.wordmark__block {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 0.4cqi;
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
+    font-size: 9.2cqi;
+    font-weight: 700;
+    line-height: 0.8;
+}
+
+/* Wysokości bloków i kolory z prototypu (procent najwyższego bloku) */
+.wordmark__block:nth-child(1) { height: 82%; }
+.wordmark__block:nth-child(2) { height: 100%; background: var(--color-inverse-raised); }
+.wordmark__block:nth-child(3) { height: 70%; background: var(--color-stone-dark); }
+.wordmark__block:nth-child(4) { height: 92%; }
+.wordmark__block:nth-child(5) { height: 64%; background: var(--color-accent); }
+.wordmark__block:nth-child(6) { height: 88%; background: var(--color-inverse-raised); }
+.wordmark__block:nth-child(7) { height: 100%; }
+.wordmark__block:nth-child(8) { height: 74%; background: var(--color-stone-dark); }
+.wordmark__block:nth-child(9) { height: 96%; background: var(--color-inverse-raised); }
+.wordmark__block:nth-child(10) { height: 68%; }
+.wordmark__block:nth-child(11) { height: 86%; background: var(--color-inverse-raised); }
+
+.home-footer__nav {
+    display: grid;
+    grid-area: nav;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-2xl) var(--space-sm);
+}
+
+.footer-links__title {
+    margin: 0 0 0.625rem;
+    font-size: var(--text-body);
+    font-weight: 700;
+}
+
+.footer-links__list {
+    display: grid;
+    gap: 0.625rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.footer-links__list a,
+.home-footer__contact a {
+    text-decoration: none;
+}
+
+.footer-links__list a {
+    color: var(--color-muted);
+}
+
+.footer-links__list a:hover,
+.home-footer__contact a:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+}
+
+.home-footer__contact {
+    grid-area: contact;
+}
+
+.home-footer__contact address {
+    font-style: normal;
+    line-height: 1.85;
+}
+
+.home-footer__hours {
+    margin: 0.625rem 0 0;
+    color: var(--color-muted);
+}
+
+.home-footer__legal {
+    display: grid;
+    grid-area: legal;
+    gap: var(--space-xs);
+    color: var(--color-muted);
+    font-size: var(--text-caption);
+}
+
+.home-footer__legal p {
+    margin: 0;
+}
+
+.home-footer__action {
+    grid-area: action;
+    justify-self: start;
+    height: 2.75rem;
+}
+
+/* Tablet */
+
+@media (min-width: 40rem) {
+    .slots__table tbody {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .hero {
+        grid-template-columns: 1fr 2fr 1fr;
+        height: 56.25rem;
+        overflow: hidden;
+    }
+
+    .hero__column:nth-child(1),
+    .hero__column:nth-child(5) {
+        display: flex;
+    }
+
+    .hero__intro ~ .hero-photo {
+        display: flex;
+    }
+
+    .hero__intro {
+        flex: none;
+    }
+
+    /* Kolumny zaczynają się na różnych wysokościach i są ucięte u góry, jak arkusz stykówki */
+    .hero__column:nth-child(2) {
+        margin-top: -5.625rem;
+    }
+
+    .hero__column:nth-child(3) {
+        margin-top: -2.5rem;
+    }
+
+    .hero__column:nth-child(4) {
+        margin-top: -8.125rem;
+    }
+
+    .hero__column:nth-child(5) {
+        margin-top: -1.25rem;
+    }
+
+    .process__diagram {
+        display: block;
+    }
+
+    .process__steps {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .updates__intro {
+        padding: 4rem var(--space-5xl) var(--space-6xl);
+    }
+
+    .update {
+        grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.8fr) minmax(0, 1fr);
+    }
+
+    .faq__item {
+        grid-template-columns: 1fr 1fr;
+        padding-block: 3.5rem;
+    }
+
+    .home-footer__nav {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+/* Szerszy tablet i komputer: tytuł tablicy obok opisu, trzy pola formularza statusu, stopka w dwóch kolumnach */
+
+@media (min-width: 64rem) {
+    .slots__intro {
+        grid-template-columns: 1fr 1fr;
+        align-items: end;
+    }
+
+    /* Trzy pola w wierszu dopiero tu: na tablecie podpowiedź w polu numeru rezerwacji byłaby ucięta */
+    .status-check__form {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .status-check__input,
+    .status-check__submit {
+        height: 6rem;
+    }
+
+    .home-footer {
+        grid-template-areas:
+            "wordmark wordmark"
+            "nav contact"
+            "legal action";
+        grid-template-columns: 1fr 29.1875rem;
+        row-gap: 3.5rem;
+    }
+
+    .home-footer__action {
+        align-self: center;
+        justify-self: end;
+    }
+}
+
+/* Komputer: pełny arkusz zdjęć, dwie kolumny w Co dostajesz, talia kart usług */
+
+@media (min-width: 75rem) {
+    .hero {
+        grid-template-columns: 1fr 1fr 2fr 1fr 1fr;
+    }
+
+    .hero__column:nth-child(n) {
+        display: flex;
+    }
+
+    .updates {
+        grid-template-columns: 1fr 1fr;
+        min-height: 50rem;
+    }
+
+    .services__deck {
+        display: flex;
+        height: 22.5rem;
+        overflow: hidden;
+    }
+
+    .service {
+        flex: 0 0 7.5rem;
+        overflow: hidden;
+    }
+
+    /* Nazwa na grzbiecie ma szerokość rozłożonej karty i jest przycięta, jak w prototypie; wysokość całego kafelka */
+    .service:not([open]) .service__name {
+        width: 35rem;
+        height: 22.5rem;
+        padding: var(--space-2xl);
+    }
+
+    .service__name {
+        font-size: 1.875rem;
+    }
+
+    /* Rozłożona karta wypełnia resztę wiersza obok zwiniętych grzbietów */
+    .service[open] {
+        flex: 1 1 38.75rem;
+        min-width: 0;
+    }
+
+    .service[open] .service__name {
+        padding: var(--space-4xl) var(--space-4xl) 0.875rem;
+    }
+
+    /* Treść karty sięga do dołu, więc cena i link stoją przy dolnej krawędzi (22,5rem karty minus nazwa z odstępami) */
+    .service__body {
+        min-height: calc(22.5rem - var(--space-4xl) - 2.0625rem - 0.875rem);
+        padding: 0 var(--space-4xl) var(--space-4xl);
+    }
+
+    .service__details {
+        margin-top: auto;
+    }
+}
+
+/* Duży ekran: tablica wraca do tabeli z prototypu (godzina ok. 100 px). revert przywraca domyślne wyświetlanie
+   elementów tabeli z przeglądarki. Odstępy między polami daje border-spacing; ujemny margines pola przewijania
+   wyrównuje tabelę z tekstem wokół niej, a przewijanie zostaje tylko jako zabezpieczenie przy powiększonej czcionce. */
+
+@media (min-width: 90rem) {
+    .slots__scroll {
+        margin: calc(-1 * var(--space-sm));
+        overflow-x: auto;
+    }
+
+    .slots__table,
+    .slots__table thead,
+    .slots__table tbody,
+    .slots__row,
+    .slots__table th,
+    .slots__table td {
+        display: revert;
+    }
+
+    .slots__table {
+        width: 100%;
+        min-width: 88rem;
+        border-spacing: var(--space-sm);
+        table-layout: fixed;
+    }
+
+    .slots__station,
+    .slot {
+        height: 5.5rem;
+    }
+
+    .slot__time {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .day-tabs__link,
+    .slot--free a,
+    .service,
+    .status-check__input,
+    .status-check__input::placeholder {
+        transition: none;
+    }
+}
