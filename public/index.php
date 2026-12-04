@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Controller\DefaultController;
 use App\Controller\ReservationController;
+use App\Controller\SecurityController;
 use App\Controller\VisitController;
 use App\Controller\WorkshopController;
 use App\Routing;
@@ -14,6 +15,8 @@ $routing = new Routing();
 
 $routing->get('/reservation', ReservationController::class, 'index');
 $routing->get('/reservation/{id}', ReservationController::class, 'show');
+$routing->get('/login', SecurityController::class, 'login');
+$routing->get('/register', SecurityController::class, 'register');
 $routing->get('/visits', VisitController::class, 'index');
 $routing->get('/board', WorkshopController::class, 'board');
 $routing->get('/revenue', WorkshopController::class, 'revenue');
