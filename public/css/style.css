@@ -422,11 +422,15 @@ html:not([data-theme]) .theme-toggle {
     text-decoration: underline;
 }
 
+/* Link logowania stoi przy telefonie i wygląda jak on; na stronie logowania i rejestracji jest podkreślony */
+.site-login,
 .site-phone {
     font-weight: 600;
     text-decoration: none;
 }
 
+.site-login:hover,
+.site-login[aria-current],
 .site-phone:hover {
     text-decoration: underline;
 }
@@ -1031,7 +1035,8 @@ html:not([data-theme]) .theme-toggle {
     }
 }
 
-/* Do 50rem logo, nawigacja, telefon i przełącznik motywu nie mieszczą się w jednym wierszu: nawigacja przechodzi do drugiego */
+/* Do 50rem logo, nawigacja, telefon i przełącznik motywu nie mieszczą się w jednym wierszu: nawigacja przechodzi do drugiego,
+   a logowanie, telefon i przełącznik zostają razem przy prawej krawędzi */
 
 @media (max-width: 50rem) {
     .site-nav {
@@ -1039,7 +1044,7 @@ html:not([data-theme]) .theme-toggle {
         width: 100%;
     }
 
-    .site-phone {
+    .site-login {
         margin-left: auto;
     }
 }
@@ -1049,6 +1054,16 @@ html:not([data-theme]) .theme-toggle {
 @media (max-width: 40rem) {
     .site-nav ul {
         gap: var(--space-lg);
+    }
+
+    /* Obok logo link logowania zepchnąłby telefon do kolejnego wiersza, więc schodzi pod nawigację */
+    .site-login {
+        order: 4;
+        margin-left: 0;
+    }
+
+    .site-phone {
+        margin-left: auto;
     }
 
     .site-header {

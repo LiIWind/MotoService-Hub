@@ -32,6 +32,7 @@
                                     <li><a href="#uslugi">Usługi i ceny</a></li>
                                     <li><a href="#status">Status naprawy</a></li>
                                     <li><a href="#dojazd">Dojazd</a></li>
+                                    <li><a href="/login">Zaloguj się</a></li>
                                 </ul>
                             </nav>
                         </div>
