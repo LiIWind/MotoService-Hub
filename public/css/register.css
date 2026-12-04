@@ -1,0 +1,16 @@
+/* Rejestracja: od tabletu pola w dwóch kolumnach (e-mail obok telefonu, hasło obok powtórzenia), imię i nazwisko na całą szerokość */
+
+@media (min-width: 40rem) {
+    .auth__form--register {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        max-width: 40rem;
+    }
+
+    .field--wide {
+        grid-column: 1 / -1;
+    }
+
+    .auth__form--register .auth__submit {
+        grid-column: 1 / -1;
+    }
+}
