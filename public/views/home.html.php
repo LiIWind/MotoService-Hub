@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/home.css">
     <script src="/js/theme.js" defer></script>
+    <script src="/js/services.js" defer></script>
 </head>
 <body class="home-page">
     <!-- Arkusz zdjęć warsztatu z tekstem powitalnym w środkowej kolumnie (prototyp Web 01) -->
