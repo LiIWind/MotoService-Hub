@@ -10,6 +10,12 @@
             <li><a href="/visits"<?= ($activeNav ?? '') === 'visits' ? ' aria-current="page"' : '' ?>>Moje wizyty</a></li>
         </ul>
     </nav>
+    <?php // Na rejestracji link wskazuje tylko bieżącą część serwisu (konto), a nie bieżącą stronę ?>
+    <a class="site-login" href="/login"<?= match ($activeNav ?? '') {
+        'login' => ' aria-current="page"',
+        'register' => ' aria-current="true"',
+        default => '',
+    } ?>>Zaloguj się</a>
     <a class="site-phone" href="tel:+48123456789">12 345 67 89</a>
     <?php $themeTogglePlace = 'site-header'; require __DIR__ . '/theme-toggle.html.php'; ?>
 </header>

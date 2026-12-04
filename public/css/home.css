@@ -575,8 +575,10 @@
     background: var(--color-tile-hover);
 }
 
+/* Otwartej karty nie da się zwinąć (js/services.js), więc jej nagłówek nie udaje przycisku */
 .service[open] .service__name {
     padding-bottom: 0.875rem;
+    cursor: default;
 }
 
 .service__name::-webkit-details-marker {

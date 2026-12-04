@@ -422,11 +422,15 @@ html:not([data-theme]) .theme-toggle {
     text-decoration: underline;
 }
 
+/* Link logowania stoi przy telefonie i wygląda jak on; na stronie logowania i rejestracji jest podkreślony */
+.site-login,
 .site-phone {
     font-weight: 600;
     text-decoration: none;
 }
 
+.site-login:hover,
+.site-login[aria-current],
 .site-phone:hover {
     text-decoration: underline;
 }
@@ -454,6 +458,186 @@ html:not([data-theme]) .theme-toggle {
 
 .site-footer__credits {
     margin: 0;
+}
+
+/* Logowanie i rejestracja (login.html.php, register.html.php, partials/auth-photo.html.php).
+   Telefon i tablet: niski pas zdjęcia nad formularzem. Komputer: zdjęcie na lewej połowie ekranu, formularz na prawej. */
+
+.auth {
+    display: grid;
+}
+
+.auth-photo {
+    display: grid;
+    grid-template-rows: 11rem auto;
+    margin: 0;
+}
+
+.auth-photo__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Pasek podpisu jak pod kadrami w arkuszu zdjęć na stronie głównej */
+.auth-photo__caption {
+    display: flex;
+    align-items: center;
+    min-height: 1.75rem;
+    padding-inline: 0.625rem;
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
+    font-size: var(--text-caption);
+}
+
+.auth__side {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4xl);
+    padding: var(--space-5xl) var(--space-2xl) var(--space-6xl);
+}
+
+.auth__title {
+    margin: 0;
+    font-size: clamp(2.5rem, 9vw, var(--text-display));
+    font-weight: 800;
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-display);
+}
+
+.auth__lead {
+    max-width: 28rem;
+    margin: calc(-1 * var(--space-xl)) 0 0;
+    font-size: var(--text-lead);
+    line-height: var(--leading-text);
+}
+
+.auth__form {
+    display: grid;
+    gap: var(--space-xl);
+    max-width: 30rem;
+}
+
+.auth__error {
+    margin: 0;
+    color: var(--color-negative);
+    font-weight: 600;
+}
+
+.auth__submit {
+    height: 3.5rem;
+}
+
+.auth__switch {
+    max-width: 30rem;
+    margin: 0;
+    padding: var(--space-xl) var(--space-2xl);
+    background: var(--color-raised);
+    line-height: var(--leading-text);
+}
+
+.auth__switch-link {
+    font-weight: 700;
+    text-underline-offset: 0.25rem;
+}
+
+/* Pole tekstowe z etykietą nad nim */
+
+.field {
+    display: grid;
+    gap: var(--space-xs);
+    align-content: start;
+}
+
+.field__label {
+    font-weight: 600;
+}
+
+/* Jak pola w „Sprawdź status naprawy”: ramka ciemnieje, a przy dolnej krawędzi od środka wyrasta kreska w kolorze akcentu.
+   Kreska jest osobnym elementem (::after w .field__box), a nie tłem pola: przeglądarka przy autouzupełnianiu
+   nadpisuje tło pola własnym (background-image: none !important) i kreska znikała. Pole i kreska leżą w tej samej
+   komórce siatki, kreska przy dolnej krawędzi. Obrys fokusu z klawiatury zostaje, kreska go nie zastępuje. */
+.field__box {
+    display: grid;
+}
+
+.field__box > .field__input,
+.field__box::after {
+    grid-area: 1 / 1;
+}
+
+.field__box::after {
+    content: "";
+    align-self: end;
+    height: 0.25rem;
+    background: var(--color-accent);
+    transform: scaleX(0);
+    transition: transform 250ms ease-out;
+    pointer-events: none;
+}
+
+.field__box:focus-within::after {
+    transform: scaleX(1);
+}
+
+/* muted, a nie stone: krawędź pola musi mieć kontrast co najmniej 3:1 z tłem w obu motywach (WCAG 1.4.11) */
+.field__input {
+    width: 100%;
+    height: 3.5rem;
+    padding: 0 var(--space-lg);
+    border: 1.5px solid var(--color-muted);
+    border-radius: 0;
+    background: var(--color-raised);
+    color: var(--color-ink);
+    font: inherit;
+    font-size: var(--text-lead);
+    transition: border-color var(--transition-fast);
+}
+
+.field__input:hover,
+.field__input:focus {
+    border-color: var(--color-ink);
+}
+
+.field__hint,
+.field__error {
+    margin: 0;
+    font-size: var(--text-caption);
+}
+
+.field__hint {
+    color: var(--color-muted);
+}
+
+.field__error {
+    color: var(--color-negative);
+    font-weight: 600;
+}
+
+@media (min-width: 40rem) {
+    .auth__side {
+        padding-inline: var(--space-6xl);
+    }
+
+    .auth__submit {
+        justify-self: start;
+        padding-inline: var(--space-5xl);
+    }
+}
+
+@media (min-width: 64rem) {
+    .auth {
+        grid-template-columns: 1fr 1fr;
+        min-height: calc(100vh - var(--header-height));
+    }
+
+    .auth-photo {
+        grid-template-rows: 1fr auto;
+    }
+
+    .auth__side {
+        padding: clamp(var(--space-6xl), 8vw, 7rem) clamp(var(--space-6xl), 6vw, 6rem);
+    }
 }
 
 /* Panel warsztatu (partials/panel-nav.html.php), wspólny dla tablicy i przychodów.
@@ -851,7 +1035,8 @@ html:not([data-theme]) .theme-toggle {
     }
 }
 
-/* Do 50rem logo, nawigacja, telefon i przełącznik motywu nie mieszczą się w jednym wierszu: nawigacja przechodzi do drugiego */
+/* Do 50rem logo, nawigacja, telefon i przełącznik motywu nie mieszczą się w jednym wierszu: nawigacja przechodzi do drugiego,
+   a logowanie, telefon i przełącznik zostają razem przy prawej krawędzi */
 
 @media (max-width: 50rem) {
     .site-nav {
@@ -859,7 +1044,7 @@ html:not([data-theme]) .theme-toggle {
         width: 100%;
     }
 
-    .site-phone {
+    .site-login {
         margin-left: auto;
     }
 }
@@ -869,6 +1054,16 @@ html:not([data-theme]) .theme-toggle {
 @media (max-width: 40rem) {
     .site-nav ul {
         gap: var(--space-lg);
+    }
+
+    /* Obok logo link logowania zepchnąłby telefon do kolejnego wiersza, więc schodzi pod nawigację */
+    .site-login {
+        order: 4;
+        margin-left: 0;
+    }
+
+    .site-phone {
+        margin-left: auto;
     }
 
     .site-header {

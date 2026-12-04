@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/home.css">
     <script src="/js/theme.js" defer></script>
+    <script src="/js/services.js" defer></script>
 </head>
 <body class="home-page">
     <!-- Arkusz zdjęć warsztatu z tekstem powitalnym w środkowej kolumnie (prototyp Web 01) -->
@@ -32,6 +33,7 @@
                                     <li><a href="#uslugi">Usługi i ceny</a></li>
                                     <li><a href="#status">Status naprawy</a></li>
                                     <li><a href="#dojazd">Dojazd</a></li>
+                                    <li><a href="/login">Zaloguj się</a></li>
                                 </ul>
                             </nav>
                         </div>
