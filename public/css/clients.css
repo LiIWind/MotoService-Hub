@@ -1,0 +1,54 @@
+/* Klienci (clients.html.php); układ lista i szczegóły, wiersze list i nagłówki karty są w style.css. */
+
+.client__contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-xl);
+    font-size: 0.875rem;
+    font-style: normal;
+}
+
+/* 44 px wysokości dla palca */
+.client__contact a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+}
+
+.client__section {
+    display: grid;
+    gap: var(--space-xs);
+}
+
+.client__cars {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.client__cars li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--space-md);
+    padding-block: var(--space-md);
+    border-bottom: 1px solid var(--color-rule);
+    font-size: var(--text-body);
+}
+
+.client__cars strong {
+    font-weight: 600;
+}
+
+.client__cars span {
+    color: var(--color-muted);
+    font-size: var(--text-caption);
+    font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 64rem) {
+    .client__contact a {
+        min-height: 1.75rem;
+    }
+}

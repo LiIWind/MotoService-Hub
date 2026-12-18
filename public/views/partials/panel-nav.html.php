@@ -2,12 +2,14 @@
 $panelLinks = [
     'board' => ['label' => 'Tablica', 'href' => '/board'],
     'orders' => ['label' => 'Zlecenia', 'href' => '/orders'],
-    'clients' => ['label' => 'Klienci', 'href' => '#'],
+    'clients' => ['label' => 'Klienci', 'href' => '/clients'],
     'estimates' => ['label' => 'Kosztorysy', 'href' => '#'],
     'revenue' => ['label' => 'Przychody', 'href' => '/revenue'],
     'cron' => ['label' => 'Zadania CRON', 'href' => '/revenue#cron'],
 ];
 $searchPlaceholder = 'Szukaj: numer rejestracyjny, klient, MS-…';
+// Strona klienta lub kosztorysu należy do zakładki, ale nią nie jest, więc zamiast „page” dostaje „true”.
+$currentLinkAttribute = ($isPanelSubpage ?? false) ? 'aria-current="true"' : 'aria-current="page"';
 ?>
 <!-- Pasek boczny panelu warsztatu (od tabletu) -->
 <header class="panel">
@@ -23,7 +25,7 @@ $searchPlaceholder = 'Szukaj: numer rejestracyjny, klient, MS-…';
                     <a
                         class="panel__link"
                         href="<?= htmlspecialchars($link['href'], ENT_QUOTES, 'UTF-8') ?>"
-                        <?= $activePanelLink === $key ? 'aria-current="page"' : '' ?>
+                        <?= $activePanelLink === $key ? $currentLinkAttribute : '' ?>
                     ><?= htmlspecialchars($link['label'], ENT_QUOTES, 'UTF-8') ?></a>
                 </li>
             <?php endforeach; ?>
@@ -60,7 +62,7 @@ $searchPlaceholder = 'Szukaj: numer rejestracyjny, klient, MS-…';
                         <a
                             class="panel__link"
                             href="<?= htmlspecialchars($link['href'], ENT_QUOTES, 'UTF-8') ?>"
-                            <?= $activePanelLink === $key ? 'aria-current="page"' : '' ?>
+                            <?= $activePanelLink === $key ? $currentLinkAttribute : '' ?>
                         ><?= htmlspecialchars($link['label'], ENT_QUOTES, 'UTF-8') ?></a>
                     </li>
                 <?php endforeach; ?>
