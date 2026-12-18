@@ -83,20 +83,7 @@
                 <figcaption class="visit-photo__caption"><?= htmlspecialchars($mechanicQuestion['photo']['caption'], ENT_QUOTES, 'UTF-8') ?></figcaption>
             </figure>
 
-            <section class="visit-progress" aria-labelledby="status-heading">
-                <h2 class="visually-hidden" id="status-heading">Status naprawy</h2>
-                <ol class="visit-progress__list">
-                    <?php foreach ($statusSteps as $step): ?>
-                        <li class="visit-progress__step"<?= $step['current'] ? ' aria-current="step"' : '' ?>>
-                            <h3 class="visit-progress__title"><?= htmlspecialchars($step['title'], ENT_QUOTES, 'UTF-8') ?></h3>
-                            <p class="visit-progress__detail">
-                                <span class="text-wide"><?= htmlspecialchars($step['detail'], ENT_QUOTES, 'UTF-8') ?></span>
-                                <span class="text-phone"><?= htmlspecialchars($step['detailShort'], ENT_QUOTES, 'UTF-8') ?></span>
-                            </p>
-                        </li>
-                    <?php endforeach; ?>
-                </ol>
-            </section>
+            <?php require __DIR__ . '/partials/visit-progress.html.php'; ?>
 
             <section class="visit-estimate" aria-labelledby="estimate-heading">
                 <h2 class="visit-estimate__heading" id="estimate-heading">Kosztorys</h2>

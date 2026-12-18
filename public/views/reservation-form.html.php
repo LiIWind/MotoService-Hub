@@ -12,16 +12,10 @@
 <body class="reservation-page">
     <?php require __DIR__ . '/partials/client-header.html.php'; ?>
 
-    <main class="reservation">
-        <h1 class="reservation__title"><?= htmlspecialchars($heading, ENT_QUOTES, 'UTF-8') ?></h1>
+    <main class="site-main">
+        <h1 class="page-title"><?= htmlspecialchars($heading, ENT_QUOTES, 'UTF-8') ?></h1>
 
-        <nav class="steps" aria-label="Etapy rezerwacji">
-            <ol>
-                <li><a href="/#uslugi">Usługa</a></li>
-                <li aria-current="step">Termin i opis</li>
-                <li>Wysłanie</li>
-            </ol>
-        </nav>
+        <?php $currentStep = 2; require __DIR__ . '/partials/reservation-steps.html.php'; ?>
 
         <form class="reservation__form" action="/reservation" method="post" enctype="multipart/form-data">
             <section class="card card--service" aria-labelledby="service-heading">

@@ -1,48 +1,4 @@
-/* Ekran rezerwacji (reservation-form.html.php); tokeny, nagłówek i stopka są w style.css */
-
-.reservation {
-    width: 100%;
-    max-width: var(--page-width);
-    margin-inline: auto;
-}
-
-/* Układ ekranu rezerwacji */
-
-.reservation__title {
-    margin: 0;
-    padding: var(--space-6xl) var(--space-2xl) var(--space-2xl);
-    font-size: var(--text-display);
-    font-weight: 700;
-    letter-spacing: var(--tracking-tight);
-    line-height: var(--leading-display);
-}
-
-.steps ol {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3xl);
-    margin: 0;
-    padding: 0 var(--space-2xl) var(--space-4xl);
-    list-style: none;
-    color: var(--color-muted);
-}
-
-.steps li[aria-current="step"] {
-    padding-bottom: var(--space-xs);
-    border-bottom: var(--border-thick) solid var(--color-ink);
-    color: var(--color-ink);
-    font-weight: 700;
-}
-
-.steps a {
-    color: var(--color-ink);
-    text-decoration: none;
-}
-
-.steps a:hover {
-    text-decoration: underline;
-}
+/* Ekran rezerwacji (reservation-form.html.php); tokeny, nagłówek, stopka, tytuł strony, etapy i karta podsumowania są w style.css */
 
 .reservation__form {
     display: grid;
@@ -103,15 +59,6 @@
 .card__heading {
     font-size: var(--text-heading);
     font-weight: 700;
-}
-
-.text-link {
-    font-weight: 600;
-    transition: color var(--transition-fast);
-}
-
-.text-link:hover {
-    color: var(--color-accent-text);
 }
 
 .note {
@@ -321,57 +268,6 @@
 
 /* Podsumowanie */
 
-.summary {
-    --color-focus: var(--color-on-inverse);
-
-    display: flex;
-    flex-direction: column;
-    gap: 1.375rem;
-    padding: var(--space-3xl);
-    background: var(--color-inverse);
-    color: var(--color-on-inverse);
-    box-shadow: var(--shadow-inverse);
-}
-
-.summary > * {
-    margin: 0;
-}
-
-.summary__heading {
-    font-size: var(--text-heading);
-    font-weight: 700;
-}
-
-.summary__list {
-    display: flex;
-    flex-direction: column;
-    gap: 1.375rem;
-}
-
-.summary__list > div {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2xs);
-}
-
-.summary__list dt {
-    color: var(--color-on-inverse-muted);
-    font-size: var(--text-caption);
-}
-
-.summary__list dd {
-    margin: 0;
-    font-size: var(--text-lead);
-    font-weight: 500;
-}
-
-.summary__list .summary__cost dd {
-    font-size: var(--text-price);
-    font-weight: 700;
-    letter-spacing: var(--tracking-tight);
-    line-height: var(--leading-display);
-}
-
 .summary__notice {
     padding: var(--space-lg);
     background: var(--color-inverse-raised);
@@ -423,24 +319,11 @@
             "issue photos"
             "summary summary";
     }
-
-    .reservation__title {
-        font-size: var(--text-price);
-    }
 }
 
 /* Telefon: jedna kolumna */
 
 @media (max-width: 40rem) {
-    .reservation__title {
-        padding: var(--space-2xl) var(--space-lg) var(--space-xl);
-        font-size: 2.5rem;
-    }
-
-    .steps ol {
-        padding: 0 var(--space-lg) var(--space-2xl);
-    }
-
     .reservation__form {
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas:
