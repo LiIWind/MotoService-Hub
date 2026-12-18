@@ -3,7 +3,7 @@ $panelLinks = [
     'board' => ['label' => 'Tablica', 'href' => '/board'],
     'orders' => ['label' => 'Zlecenia', 'href' => '/orders'],
     'clients' => ['label' => 'Klienci', 'href' => '/clients'],
-    'estimates' => ['label' => 'Kosztorysy', 'href' => '#'],
+    'estimates' => ['label' => 'Kosztorysy', 'href' => '/estimates'],
     'revenue' => ['label' => 'Przychody', 'href' => '/revenue'],
     'cron' => ['label' => 'Zadania CRON', 'href' => '/revenue#cron'],
 ];
