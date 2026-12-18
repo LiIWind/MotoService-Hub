@@ -160,24 +160,7 @@ final class SampleWorkshopData
     }
 
     // Od najwcześniejszego terminu.
-    public function findOrdersSince(\DateTimeImmutable $since): array
-    {
-        return array_values(array_filter(
-            $this->allOrders(),
-            static fn (array $order): bool => $order['startsAt'] >= $since,
-        ));
-    }
-
-    // Od najnowszej wizyty.
-    public function findOrdersByClient(int $clientId): array
-    {
-        return array_reverse(array_filter(
-            $this->allOrders(),
-            static fn (array $order): bool => $order['clientId'] === $clientId,
-        ));
-    }
-
-    private function allOrders(): array
+    public function findOrders(): array
     {
         $orders = array_map($this->joinOrder(...), array_keys(self::ORDERS));
         usort(
@@ -186,6 +169,15 @@ final class SampleWorkshopData
         );
 
         return $orders;
+    }
+
+    // Od najnowszej wizyty.
+    public function findOrdersByClient(int $clientId): array
+    {
+        return array_reverse(array_filter(
+            $this->findOrders(),
+            static fn (array $order): bool => $order['clientId'] === $clientId,
+        ));
     }
 
     private function joinClient(int $id): array

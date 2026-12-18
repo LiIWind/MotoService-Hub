@@ -65,7 +65,7 @@ final class EstimateController extends PanelController
     // Bez wybranego kosztorysu (null) na komputerze obok listy widać pierwszy z niej, a na telefonie samą listę.
     private function renderEstimates(?array $selected): void
     {
-        $groups = $this->groupByState($this->recentOrders());
+        $groups = $this->groupByState($this->ordersWithEstimate());
         $isOpen = $selected !== null;
         $selected ??= reset($groups)[0];
 
@@ -85,11 +85,10 @@ final class EstimateController extends PanelController
     }
 
     // Zlecenia z kosztorysem, od ostatnio zmienionego.
-    private function recentOrders(): array
+    private function ordersWithEstimate(): array
     {
-        $since = $this->workshop->today()->modify(self::RECENT_PERIOD);
         $orders = array_filter(
-            $this->workshop->findOrdersSince($since),
+            $this->workshop->findOrders(),
             static fn (array $order): bool => $order['estimate'] !== null,
         );
         usort(

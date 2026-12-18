@@ -31,9 +31,6 @@ abstract class PanelController extends AppController
         'cancelled' => 'Anulowana',
     ];
 
-    // Jak daleko wstecz sięgają listy zleceń i kosztorysów. Starsze wizyty są w karcie klienta.
-    protected const RECENT_PERIOD = '-7 days';
-
     // Twarde spacje trzymają kwotę z walutą w jednej linii.
     protected function formatMoney(int $grosze): string
     {

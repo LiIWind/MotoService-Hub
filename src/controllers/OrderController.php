@@ -29,7 +29,7 @@ final class OrderController extends PanelController
     {
         $workshop = new SampleWorkshopData();
         $today = $workshop->today();
-        $orders = $workshop->findOrdersSince($today->modify(self::RECENT_PERIOD));
+        $orders = $workshop->findOrders();
         $status = $this->requestedStatus();
 
         $this->render('orders', [
