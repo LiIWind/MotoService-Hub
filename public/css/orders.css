@@ -75,7 +75,11 @@
 /* Ciaśniej, żeby na tablecie (768 px) zmieściły się wszystkie zakładki */
 @media (min-width: 40rem) {
     .orders-page .orders__filters ul {
-        gap: 0.625rem;
+        gap: var(--space-sm);
+    }
+
+    .orders-page .orders__filters a {
+        gap: 0.25rem;
     }
 }
 
@@ -93,6 +97,7 @@
     }
 
     .orders-page .orders__filters a {
+        gap: var(--space-xs);
         min-height: 2.25rem;
     }
 
