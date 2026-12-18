@@ -72,6 +72,13 @@ final class ReservationController extends AppController
             'pageTitle' => 'Rezerwacja nr ' . $id,
             'reservationId' => $id,
             'reservation' => $this->sampleReservation(),
+            'confirmation' => [
+                'deadline' => 'niedzieli, 14:05',
+                'deadlineDatetime' => '2026-11-01T14:05',
+                'startHour' => '9:00',
+            ],
+            'statusSteps' => $this->sampleStatusSteps(),
+            'activeNav' => 'board',
         ]);
     }
 
@@ -85,9 +92,43 @@ final class ReservationController extends AppController
             'vehicleDetails' => 'KR 4X21B · 2019 · 84 210 km',
             'vehicleShort' => 'Toyota Corolla · KR 4X21B',
             'term' => 'wtorek 3.11, 9:00–11:00',
+            'termHours' => '9:00–11:00',
+            'termDay' => 'wtorek, 3 listopada',
+            'termDatetime' => '2026-11-03T09:00',
             'workstation' => '2, podnośnik kolumnowy',
             'photoCount' => '2 pliki',
             'estimatedCost' => 'od 320 zł',
+        ];
+    }
+
+    // Etapy tuż po wysłaniu formularza; te same cztery etapy w dniu naprawy pokazują Moje wizyty.
+    private function sampleStatusSteps(): array
+    {
+        return [
+            [
+                'title' => 'Przyjęte',
+                'detail' => 'sob 31.10, 14:05',
+                'detailShort' => 'sob 14:05',
+                'current' => true,
+            ],
+            [
+                'title' => 'Potwierdzone',
+                'detail' => 'gdy klikniesz link z e-maila',
+                'detailShort' => 'po kliknięciu linku',
+                'current' => false,
+            ],
+            [
+                'title' => 'W trakcie',
+                'detail' => 'wt 3.11 od 9:00, stanowisko 2',
+                'detailShort' => 'wt 3.11 od 9:00',
+                'current' => false,
+            ],
+            [
+                'title' => 'Gotowe do odbioru',
+                'detail' => 'e-mail z kosztorysem i godziną odbioru',
+                'detailShort' => 'damy znać e-mailem',
+                'current' => false,
+            ],
         ];
     }
 }
