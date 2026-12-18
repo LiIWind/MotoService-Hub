@@ -42,9 +42,7 @@ final class DefaultController extends AppController
 
     public function notFound(): void
     {
-        $this->render('not-found', [
-            'pageTitle' => 'Nie znaleziono strony',
-        ]);
+        $this->renderNotFound();
     }
 
     // Arkusz zdjęć na górze strony (Web 01): kolumny kadrów, a w środkowej kolumnie między kadrami tekst powitalny (INTRO).

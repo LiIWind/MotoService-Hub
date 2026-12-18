@@ -851,7 +851,7 @@ html:not([data-theme]) .theme-toggle {
     }
 }
 
-/* Panel warsztatu (partials/panel-nav.html.php), wspólny dla tablicy i przychodów.
+/* Panel warsztatu (partials/panel-nav.html.php), wspólny dla wszystkich zakładek panelu.
    Telefon: pasek aplikacji z prototypu Mobile 05. Tablet: poziomy pasek. Komputer: pasek boczny z Web 04 i Web 05. */
 
 /* Treść wypełnia wysokość ekranu (biała lista do dołu jak w prototypie Mobile 05) */
@@ -995,7 +995,7 @@ html:not([data-theme]) .theme-toggle {
     color: var(--color-ink);
 }
 
-.panel__link[aria-current="page"] {
+.panel__link[aria-current] {
     background: var(--color-chip);
     color: var(--color-ink);
     font-weight: 600;
@@ -1108,7 +1108,204 @@ html:not([data-theme]) .theme-toggle {
     background: var(--color-panel-frame);
 }
 
+/* Nagłówek arkusza: tytuł ze zdaniem podsumowania i akcja po prawej; na telefonie tytuł jest w pasku aplikacji */
+
+.panel-head,
+.panel-head__intro {
+    display: grid;
+    gap: var(--space-xs);
+}
+
+.panel-head__summary {
+    display: none;
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+/* Zlecenia (tablica i lista zleceń): zakładki filtrów i tabela od tabletu. Co i kiedy widać, ustawia arkusz strony. */
+
+.orders__filters ul {
+    display: flex;
+    gap: var(--space-2xl);
+    margin: 0;
+    padding: 0;
+    border-bottom: 1px solid var(--color-rule);
+    list-style: none;
+}
+
+.orders__filters a {
+    display: flex;
+    gap: var(--space-xs);
+    margin-bottom: -1px;
+    padding: 0 var(--space-sm) var(--space-sm) 0;
+    border-bottom: var(--border-thick) solid transparent;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.orders__filters a:hover {
+    color: var(--color-ink);
+}
+
+.orders__filters a[aria-current="true"] {
+    border-bottom-color: var(--color-ink);
+    color: var(--color-ink);
+    font-weight: 600;
+}
+
+.orders__count {
+    color: var(--color-muted);
+    font-weight: 400;
+}
+
+/* Lista z wierszami w dwóch liniach (partials/panel-row.html.php): zlecenia na telefonie, klienci, wizyty, kosztorysy */
+
+.panel-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-wrap: anywhere;
+}
+
+.panel-list__item {
+    border-bottom: 1px solid var(--color-rule);
+}
+
+/* Cały wiersz jest linkiem */
+.panel-list__link {
+    display: grid;
+    gap: var(--space-xs);
+    padding-block: var(--space-md);
+    color: inherit;
+    text-decoration: none;
+}
+
+.panel-list__main,
+.panel-list__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    margin: 0;
+}
+
+.panel-list__main {
+    font-size: var(--text-body);
+    font-weight: 600;
+}
+
+.panel-list__value {
+    flex: none;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+.panel-list__meta {
+    color: var(--color-muted);
+    font-size: var(--text-caption);
+}
+
+.panel-list__meta .status {
+    flex: none;
+}
+
+/* Karta zlecenia, klienta i kosztorysu: nagłówek, opis i podpisy części */
+
+.order__heading {
+    display: grid;
+    gap: 2px;
+}
+
+.order__title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.order__meta {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: var(--text-caption);
+}
+
+.order__issue {
+    margin: 0;
+}
+
+.order__issue p {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: var(--text-caption);
+    line-height: 1.45;
+}
+
+.order__label {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: var(--text-caption);
+    font-weight: 400;
+}
+
 @media (min-width: 40rem) {
+    .panel-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-lg) var(--space-2xl);
+    }
+
+    .panel-head__summary {
+        display: block;
+    }
+
+    .order__title {
+        font-size: 1rem;
+    }
+
+    .orders__table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .orders__table th {
+        padding: 0.625rem var(--space-sm);
+        color: var(--color-muted);
+        font-size: 0.75rem;
+        font-weight: 400;
+        text-align: left;
+    }
+
+    .orders__table abbr {
+        text-decoration: none;
+    }
+
+    .orders__table td {
+        height: 3.25rem;
+        padding: 0 var(--space-sm);
+        border-bottom: 1px solid var(--color-rule);
+    }
+
+    .orders__table th:last-child,
+    .orders__table .orders__amount {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .orders__vehicle strong {
+        display: block;
+        font-weight: 600;
+    }
+
+    .orders__vehicle span {
+        color: var(--color-muted);
+        font-size: 0.75rem;
+    }
+
     .panel-appbar {
         display: none;
     }

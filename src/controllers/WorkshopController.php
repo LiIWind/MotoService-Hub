@@ -4,25 +4,14 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-final class WorkshopController extends AppController
+final class WorkshopController extends PanelController
 {
-    private const STATUS_LABELS = [
-        'in_progress' => 'W trakcie',
-        'waiting' => 'Czeka na klienta',
-        'ready' => 'Gotowe do odbioru',
-        'planned' => 'Zaplanowane',
-        'cancelled' => 'Anulowana',
-    ];
-
     public function board(): void
     {
         $this->render('board', [
             'pageTitle' => 'Tablica mechanika',
             'activePanelLink' => 'board',
-            'panelUserName' => 'Marek Nowak',
-            'panelUserRole' => 'mechanik',
-            'panelUserInitials' => 'MN',
-            'panelUserKind' => 'mechanic',
+            ...self::MECHANIC,
             'panelScreenTitle' => 'Tablica · wt 3.11',
             'statusLabels' => self::STATUS_LABELS,
             'timelineHours' => range(7, 17),
@@ -39,10 +28,7 @@ final class WorkshopController extends AppController
         $this->render('revenue', [
             'pageTitle' => 'Przychody i CRON',
             'activePanelLink' => 'revenue',
-            'panelUserName' => 'Eva Adamczyk',
-            'panelUserRole' => 'administrator',
-            'panelUserInitials' => 'EA',
-            'panelUserKind' => 'admin',
+            ...self::ADMIN,
             'panelScreenTitle' => 'Przychody · 2026',
             'kpis' => $this->sampleKpis(),
             'chartMax' => 50000,
@@ -104,12 +90,12 @@ final class WorkshopController extends AppController
     private function sampleOrderFilters(): array
     {
         return [
-            ['label' => 'Wszystkie', 'count' => 10, 'current' => true, 'visibility' => 'all'],
-            ['label' => 'W trakcie', 'count' => 2, 'current' => false, 'visibility' => 'wide'],
-            ['label' => 'Czeka na klienta', 'count' => 1, 'current' => false, 'visibility' => 'wide'],
-            ['label' => 'Gotowe', 'count' => 3, 'current' => false, 'visibility' => 'wide'],
-            ['label' => 'Zaplanowane', 'count' => 4, 'current' => false, 'visibility' => 'wide'],
-            ['label' => 'Moje', 'count' => 4, 'current' => false, 'visibility' => 'phone'],
+            ['label' => 'Wszystkie', 'count' => 10, 'url' => '#', 'current' => true, 'visibility' => 'all'],
+            ['label' => 'W trakcie', 'count' => 2, 'url' => '#', 'current' => false, 'visibility' => 'wide'],
+            ['label' => 'Czeka na klienta', 'count' => 1, 'url' => '#', 'current' => false, 'visibility' => 'wide'],
+            ['label' => 'Gotowe', 'count' => 3, 'url' => '#', 'current' => false, 'visibility' => 'wide'],
+            ['label' => 'Zaplanowane', 'count' => 4, 'url' => '#', 'current' => false, 'visibility' => 'wide'],
+            ['label' => 'Moje', 'count' => 4, 'url' => '#', 'current' => false, 'visibility' => 'phone'],
         ];
     }
 
