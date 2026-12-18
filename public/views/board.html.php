@@ -131,7 +131,7 @@
                     ?>
                 </ol>
 
-                <a class="orders__more" href="#">Pokaż wszystkie 10</a>
+                <a class="orders__more" href="/orders">Pokaż wszystkie 10</a>
             </section>
 
             <aside class="order" aria-labelledby="order-heading">

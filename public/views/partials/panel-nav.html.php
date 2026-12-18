@@ -1,7 +1,7 @@
 <?php
 $panelLinks = [
     'board' => ['label' => 'Tablica', 'href' => '/board'],
-    'orders' => ['label' => 'Zlecenia', 'href' => '#'],
+    'orders' => ['label' => 'Zlecenia', 'href' => '/orders'],
     'clients' => ['label' => 'Klienci', 'href' => '#'],
     'estimates' => ['label' => 'Kosztorysy', 'href' => '#'],
     'revenue' => ['label' => 'Przychody', 'href' => '/revenue'],
