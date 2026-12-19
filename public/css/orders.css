@@ -1,0 +1,116 @@
+/* Lista zleceń (orders.html.php); nagłówek arkusza, zakładki filtrów, tabela zleceń i wiersze list są w style.css.
+   Telefon i tablet: listy po dniach. Od 64rem tabela z wierszem dnia przed każdą grupą. */
+
+.orders-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+}
+
+.orders-page .panel-action {
+    justify-self: start;
+}
+
+.orders-page .orders__table {
+    display: none;
+}
+
+/* Siedem zakładek nie mieści się na telefonie, więc pasek przewija się w bok, a ucięta zakładka pokazuje, że jest ich więcej.
+   Odstęp z ujemnym marginesem zostawia miejsce na obrys fokusu, który inaczej byłby przycięty. */
+.orders-page .orders__filters {
+    flex: none;
+    margin: -0.25rem;
+    padding: 0.25rem;
+    overflow-x: auto;
+    scroll-padding-inline: 0.25rem;
+    scrollbar-width: none;
+}
+
+.orders-page .orders__filters ul {
+    gap: var(--space-lg);
+    width: max-content;
+    min-width: 100%;
+}
+
+/* 44 px wysokości dla palca */
+.orders-page .orders__filters a {
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0;
+}
+
+/* Po wejściu na stronę wybrana zakładka jest od razu widoczna (przeglądarki bez tej właściwości zaczynają od lewej) */
+.orders-page .orders__filters a[aria-current="true"] {
+    scroll-initial-target: nearest;
+}
+
+.orders-page__days {
+    display: grid;
+    gap: var(--space-2xl);
+}
+
+.orders-page__heading {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.orders-page__empty {
+    margin: 0;
+    padding-block: var(--space-lg);
+    font-size: 0.875rem;
+}
+
+/* Linki w tabeli: cienkie podkreślenie, żeby gęste wiersze nie robiły się kratą */
+.orders-page__link {
+    overflow-wrap: anywhere;
+    text-decoration-color: var(--color-stone-dark);
+    text-underline-offset: 0.2em;
+}
+
+.orders-page__link:hover {
+    text-decoration-color: currentColor;
+}
+
+/* Ciaśniej, żeby na tablecie (768 px) zmieściły się wszystkie zakładki */
+@media (min-width: 40rem) {
+    .orders-page .orders__filters ul {
+        gap: var(--space-sm);
+    }
+
+    .orders-page .orders__filters a {
+        gap: 0.25rem;
+    }
+}
+
+@media (min-width: 64rem) {
+    .orders-page .orders__table {
+        display: table;
+    }
+
+    .orders-page__days {
+        display: none;
+    }
+
+    .orders-page .orders__filters ul {
+        gap: var(--space-4xl);
+    }
+
+    .orders-page .orders__filters a {
+        gap: var(--space-xs);
+        min-height: 2.25rem;
+    }
+
+    .orders__table th.orders-page__day {
+        padding-top: var(--space-2xl);
+        border-bottom: 1px solid var(--color-rule);
+        color: var(--color-ink);
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-align: left;
+    }
+
+    .orders__table tbody:first-of-type th.orders-page__day {
+        padding-top: var(--space-md);
+    }
+}

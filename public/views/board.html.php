@@ -18,10 +18,10 @@
         // Identyfikator zlecenia z tablicy rejestracyjnej, np. KR 4X21B -> kr-4x21b (kotwica arkusza na telefonie).
         $orderSlug = static fn (array $order): string => strtolower(str_replace(' ', '-', $order['plate']));
         ?>
-        <div class="board__head">
-            <div class="board__intro">
+        <div class="panel-head">
+            <div class="panel-head__intro">
                 <h1 class="panel-title">Tablica · wtorek, 3 listopada</h1>
-                <p class="board__summary">KR 4X21B czeka na zgodę klienta na tarcze (+410,00&nbsp;zł) od 10:25. Stanowisko 2 stoi, następne zlecenie ma na nim o 11:00.</p>
+                <p class="panel-head__summary">KR 4X21B czeka na zgodę klienta na tarcze (+410,00&nbsp;zł) od 10:25. Stanowisko 2 stoi, następne zlecenie ma na nim o 11:00.</p>
             </div>
             <div class="board__actions">
                 <a class="board__call" href="tel:+48600112934">Zadzwoń do klienta</a>
@@ -83,18 +83,7 @@
         <div class="board__bottom">
             <section class="orders" aria-labelledby="orders-heading">
                 <h2 class="visually-hidden" id="orders-heading">Zlecenia</h2>
-                <nav class="orders__filters" aria-label="Filtr zleceń">
-                    <ul>
-                        <?php foreach ($orderFilters as $filter): ?>
-                            <li class="orders__filter orders__filter--<?= htmlspecialchars($filter['visibility'], ENT_QUOTES, 'UTF-8') ?>">
-                                <a href="#"<?= $filter['current'] ? ' aria-current="true"' : '' ?>>
-                                    <?= htmlspecialchars($filter['label'], ENT_QUOTES, 'UTF-8') ?>
-                                    <span class="orders__count"><?= (int) $filter['count'] ?></span>
-                                </a>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                </nav>
+                <?php require __DIR__ . '/partials/order-filters.html.php'; ?>
 
                 <table class="orders__table">
                     <thead>
@@ -125,24 +114,24 @@
                 </table>
 
                 <!-- Na telefonie te same zlecenia jako lista dwuwierszowa; kliknięcie otwiera arkusz zmiany statusu (prototyp Mobile 05) -->
-                <ol class="orders__list">
-                    <?php foreach ($orders as $order): ?>
-                        <li class="orders__item"<?= $order['selected'] ? ' aria-current="true"' : '' ?>>
-                            <a class="orders__link" href="#zlecenie-<?= htmlspecialchars($orderSlug($order), ENT_QUOTES, 'UTF-8') ?>">
-                            <p class="orders__item-main">
-                                <span><?= htmlspecialchars($order['time'], ENT_QUOTES, 'UTF-8') ?>&ensp;<?= htmlspecialchars($order['plate'] . ' · ' . $order['service'], ENT_QUOTES, 'UTF-8') ?></span>
-                                <span class="orders__item-amount"><?= htmlspecialchars($order['amount'], ENT_QUOTES, 'UTF-8') ?></span>
-                            </p>
-                            <p class="orders__item-meta">
-                                <span><?= htmlspecialchars($order['car'], ENT_QUOTES, 'UTF-8') ?> · stanowisko <?= (int) $order['station'] ?></span>
-                                <span class="status status--<?= htmlspecialchars(str_replace('_', '-', $order['status']), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($statusLabels[$order['status']], ENT_QUOTES, 'UTF-8') ?></span>
-                            </p>
-                            </a>
-                        </li>
-                    <?php endforeach; ?>
+                <ol class="panel-list">
+                    <?php
+                    foreach ($orders as $order) {
+                        $row = [
+                            'title' => $order['time'] . "\u{2002}" . $order['plate'] . ' · ' . $order['service'],
+                            'value' => $order['amount'],
+                            'meta' => $order['car'] . ' · stanowisko ' . $order['station'],
+                            'url' => '#zlecenie-' . $orderSlug($order),
+                            'status' => $order['status'],
+                            'statusLabel' => $statusLabels[$order['status']],
+                            'current' => $order['selected'],
+                        ];
+                        require __DIR__ . '/partials/panel-row.html.php';
+                    }
+                    ?>
                 </ol>
 
-                <a class="orders__more" href="#">Pokaż wszystkie 10</a>
+                <a class="orders__more" href="/orders">Pokaż wszystkie 10</a>
             </section>
 
             <aside class="order" aria-labelledby="order-heading">
@@ -181,7 +170,7 @@
                     </fieldset>
 
                     <div class="order__estimate">
-                        <h3 class="order__estimate-heading">Kosztorys</h3>
+                        <h3 class="order__label">Kosztorys</h3>
                         <table class="order__estimate-table">
                             <tbody>
                                 <?php foreach ($selectedOrder['estimate'] as $row): ?>

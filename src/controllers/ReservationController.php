@@ -60,10 +60,7 @@ final class ReservationController extends AppController
     public function show(int $id): void
     {
         if ($id !== self::SAMPLE_RESERVATION_ID) {
-            http_response_code(404);
-            $this->render('not-found', [
-                'pageTitle' => 'Nie znaleziono strony',
-            ]);
+            $this->renderNotFound();
 
             return;
         }

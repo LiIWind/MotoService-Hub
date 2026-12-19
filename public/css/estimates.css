@@ -1,0 +1,103 @@
+/* Kosztorysy (estimates.html.php); układ lista i szczegóły, wiersze list, nagłówki karty i statusy wspólne są w style.css. */
+
+/* Stan kosztorysu; „czeka na klienta” ma ten sam niebieski co status zlecenia */
+.status--draft {
+    --status-color: var(--color-stone-dark);
+}
+
+.status--accepted {
+    --status-color: var(--color-status-ready);
+}
+
+.status--declined {
+    --status-color: var(--color-status-cancelled);
+}
+
+.estimate__client {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-xl);
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+/* 44 px wysokości dla palca */
+.estimate__client a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+}
+
+.estimate__state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2xs) var(--space-md);
+}
+
+.estimate__state .status {
+    margin: 0;
+}
+
+.estimate__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.estimate__table th,
+.estimate__table td {
+    padding: var(--space-md) 0;
+    border-bottom: 1px solid var(--color-rule);
+    font-weight: inherit;
+    text-align: left;
+}
+
+.estimate__table thead th {
+    padding-block: 0 var(--space-xs);
+    color: var(--color-muted);
+    font-size: 0.75rem;
+}
+
+.estimate__table td,
+.estimate__table th:last-child {
+    padding-left: var(--space-lg);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.estimate__total {
+    font-weight: 600;
+}
+
+/* Dodatek nie wchodzi do sumy, dopóki klient się nie zgodzi */
+.estimate__extra {
+    color: var(--color-muted);
+}
+
+.estimate__action {
+    width: 100%;
+}
+
+.estimate-groups section + section {
+    margin-top: var(--space-2xl);
+}
+
+.estimate-groups .order__label {
+    margin-bottom: var(--space-xs);
+}
+
+@media (min-width: 40rem) {
+    .estimate__action {
+        justify-self: start;
+        width: auto;
+        height: 2.75rem;
+    }
+}
+
+@media (min-width: 64rem) {
+    .estimate__client a {
+        min-height: 1.75rem;
+    }
+}
