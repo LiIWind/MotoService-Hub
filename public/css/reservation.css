@@ -1,0 +1,144 @@
+/* Podsumowanie wysłanej rezerwacji (reservation.html.php); tytuł, etapy, ciemna karta, zdjęcie i przebieg naprawy są w style.css.
+   Układ jak w formularzu rezerwacji: po wysłaniu ciemna karta zostaje po prawej, a pola formularza zastępuje termin. */
+
+/* Bez podziału wiersza na łączniku w „e-mailu” */
+.booking-title__email {
+    white-space: nowrap;
+}
+
+.booking {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-sm);
+    padding-inline: var(--space-md);
+}
+
+/* Wybrany termin: to samo niebieskie pole co zaznaczona godzina w formularzu i na tablicy, w dużej skali.
+   Godziny skalują się do szerokości pola (cqi), a nie ekranu, bo pole raz zajmuje całą szerokość, raz pół, raz jedną trzecią */
+.booking__slot {
+    container-type: inline-size;
+    display: flex;
+    align-items: flex-end;
+    margin: 0;
+    padding: var(--space-2xl);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+}
+
+.booking__time {
+    display: grid;
+    gap: var(--space-md);
+}
+
+.booking__hours {
+    font-size: clamp(2.25rem, 18cqi, 4rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-display);
+    white-space: nowrap;
+}
+
+.booking__day {
+    font-size: var(--text-heading);
+    font-weight: 600;
+}
+
+.booking__confirm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    padding: var(--space-2xl);
+    background: var(--color-raised);
+}
+
+.booking__heading,
+.booking__text,
+.booking__help {
+    margin: 0;
+}
+
+.booking__heading {
+    font-size: var(--text-heading);
+    font-weight: 700;
+    text-wrap: balance;
+}
+
+.booking__text {
+    font-family: var(--font-serif);
+    font-size: var(--text-lead);
+    line-height: var(--leading-serif);
+}
+
+.booking__help {
+    margin-top: auto;
+    line-height: var(--leading-text);
+}
+
+.booking__place {
+    display: flex;
+}
+
+.booking-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-3xl);
+    margin: 0;
+    padding: var(--space-2xl) var(--space-lg) 0;
+    list-style: none;
+}
+
+/* Pole dotyku o wysokości 44 px */
+.booking-links a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+}
+
+/* Tablet: zdjęcie obok ciemnej karty */
+
+@media (min-width: 40rem) {
+    .booking {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .booking__place {
+        grid-row: 2;
+        grid-column: 1;
+    }
+
+    .booking .visit-progress {
+        grid-column: 1 / -1;
+    }
+
+    /* Karta jest wysoka jak zdjęcie obok, więc koszt stoi przy jej dolnej krawędzi */
+    .booking .summary__list {
+        flex: 1;
+    }
+
+    .booking .summary__cost {
+        margin-top: auto;
+    }
+
+    .booking-links {
+        padding-inline: var(--space-2xl);
+    }
+}
+
+/* Komputer: ciemna karta w trzeciej kolumnie przez oba wiersze, jak w formularzu */
+
+@media (min-width: 75rem) {
+    .booking {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: minmax(15rem, auto) minmax(18rem, 1fr);
+    }
+
+    .booking .summary {
+        grid-row: 1 / span 2;
+        grid-column: 3;
+    }
+
+    .booking__place {
+        grid-column: 1 / span 2;
+    }
+}

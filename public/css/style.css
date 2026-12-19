@@ -318,22 +318,6 @@ html:not([data-theme]) .theme-toggle {
     display: none;
 }
 
-/* Strony bez nagłówka: przycisk przypięty w prawym górnym rogu ekranu */
-.theme-toggle--floating {
-    position: fixed;
-    top: var(--space-lg);
-    right: var(--space-lg);
-    z-index: 10;
-    border: 1px solid var(--color-edge);
-    background: var(--color-panel);
-    box-shadow: var(--shadow-dropdown);
-}
-
-/* Pas pod przypiętym przyciskiem zostaje wolny, więc przycisk nie zasłania tekstu, także po przewinięciu */
-.theme-toggle--floating ~ main {
-    padding-right: calc(2.75rem + 2 * var(--space-lg));
-}
-
 /* Teksty w dwóch wersjach: krótsza z prototypów mobilnych na telefonie, pełna od 40rem */
 
 .text-wide {
@@ -350,9 +334,10 @@ html:not([data-theme]) .theme-toggle {
     }
 }
 
-/* Nagłówek i stopka serwisu */
+/* Nagłówek, treść i stopka serwisu: wspólna szerokość */
 
 .site-header,
+.site-main,
 .site-footer {
     width: 100%;
     max-width: var(--page-width);
@@ -458,6 +443,232 @@ html:not([data-theme]) .theme-toggle {
 
 .site-footer__credits {
     margin: 0;
+}
+
+/* Tytuł strony nad kafelkami (rezerwacja, jej podsumowanie, 404) */
+
+.page-title {
+    margin: 0;
+    padding: var(--space-2xl) var(--space-lg) var(--space-xl);
+    font-size: 2.5rem;
+    font-weight: 700;
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-display);
+}
+
+/* Etapy rezerwacji (partials/reservation-steps.html.php) */
+
+.steps ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3xl);
+    margin: 0;
+    padding: 0 var(--space-lg) var(--space-2xl);
+    list-style: none;
+    color: var(--color-muted);
+}
+
+.steps li[aria-current="step"] {
+    padding-bottom: var(--space-xs);
+    border-bottom: var(--border-thick) solid var(--color-ink);
+    color: var(--color-ink);
+    font-weight: 700;
+}
+
+.steps a {
+    color: var(--color-ink);
+    text-decoration: none;
+}
+
+.steps a:hover {
+    text-decoration: underline;
+}
+
+.text-link {
+    font-weight: 600;
+    transition: color var(--transition-fast);
+}
+
+.text-link:hover {
+    color: var(--color-accent-text);
+}
+
+/* Ciemna karta podsumowania (formularz rezerwacji i strona po wysłaniu) */
+
+.summary {
+    --color-focus: var(--color-on-inverse);
+
+    display: flex;
+    flex-direction: column;
+    gap: 1.375rem;
+    padding: var(--space-3xl);
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
+    box-shadow: var(--shadow-inverse);
+}
+
+.summary > * {
+    margin: 0;
+}
+
+.summary__heading {
+    font-size: var(--text-heading);
+    font-weight: 700;
+}
+
+.summary__list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.375rem;
+}
+
+.summary__list > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+}
+
+.summary__list dt {
+    color: var(--color-on-inverse-muted);
+    font-size: var(--text-caption);
+}
+
+.summary__list dd {
+    margin: 0;
+    font-size: var(--text-lead);
+    font-weight: 500;
+}
+
+.summary__list .summary__cost dd {
+    font-size: var(--text-price);
+    font-weight: 700;
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-display);
+}
+
+/* Zdjęcie z paskiem podpisu obok kart (Moje wizyty, podsumowanie rezerwacji); display ustawia arkusz strony, bo na telefonie bywa ukryte */
+
+.visit-photo {
+    flex-direction: column;
+    margin: 0;
+    background: var(--color-surface);
+}
+
+/* Zdjęcie wypełnia wysokość karty obok, zamiast wyznaczać ją swoimi proporcjami */
+.visit-photo__image {
+    display: block;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 0;
+    min-height: 12rem;
+    object-fit: cover;
+}
+
+.visit-photo__caption {
+    padding: var(--space-xs) 0.625rem;
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
+    font-size: var(--text-caption);
+}
+
+/* Przebieg naprawy (partials/visit-progress.html.php): wykonane kroki ciemniejsze, bieżący czarny, przyszłe jasne */
+
+.visit-progress__list {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.visit-progress__step {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding: var(--space-md) 0.875rem;
+    background: var(--color-surface);
+}
+
+.visit-progress__step[aria-current="step"] {
+    background: var(--color-ink);
+}
+
+.visit-progress__step[aria-current="step"] ~ .visit-progress__step {
+    background: var(--color-raised);
+}
+
+.visit-progress__title {
+    margin: 0;
+    font-size: var(--text-body);
+    font-weight: 600;
+}
+
+/* Szary z Figmy na ciemniejszym tle ma kontrast 4,36:1, więc tu używam o odcień ciemniejszego (4,7:1) */
+.visit-progress__detail {
+    margin: 0;
+    color: var(--color-muted-on-surface);
+    font-size: var(--text-caption);
+    line-height: var(--leading-text);
+    text-align: right;
+}
+
+.visit-progress__step[aria-current="step"] .visit-progress__title {
+    color: var(--color-on-ink);
+}
+
+.visit-progress__step[aria-current="step"] .visit-progress__detail {
+    color: var(--color-on-ink-muted);
+}
+
+@media (min-width: 40rem) {
+    .page-title {
+        padding: var(--space-6xl) var(--space-2xl) var(--space-2xl);
+        font-size: var(--text-price);
+    }
+
+    .steps ol {
+        padding: 0 var(--space-2xl) var(--space-4xl);
+    }
+
+    .visit-progress__list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-sm);
+    }
+
+    .visit-progress__step {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: var(--space-xs);
+        min-height: 7rem;
+        padding: var(--space-xl);
+    }
+
+    .visit-progress__title {
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+
+    .visit-progress__detail {
+        font-size: var(--text-body);
+        text-align: left;
+    }
+}
+
+@media (min-width: 75rem) {
+    .page-title {
+        font-size: var(--text-display);
+    }
+
+    .visit-progress__list {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .visit-progress__step {
+        min-height: 8.75rem;
+    }
 }
 
 /* Logowanie i rejestracja (login.html.php, register.html.php, partials/auth-photo.html.php).

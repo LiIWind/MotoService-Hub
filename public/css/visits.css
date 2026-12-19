@@ -1,4 +1,4 @@
-/* Ekran wizyty klienta (visits.html.php); tokeny, przycisk, status, nagłówek i stopka są w style.css.
+/* Ekran wizyty klienta (visits.html.php); tokeny, przycisk, status, nagłówek, stopka, zdjęcie z podpisem i przebieg naprawy są w style.css.
    Telefon według prototypu Mobile 04, od 40rem układ według Web 03. */
 
 /* Telefon: pasek ekranu wizyty zamiast nawigacji serwisu, krótsze teksty, bez kosztorysu, e-maila i historii */
@@ -158,81 +158,6 @@
     flex: 1 1 0;
     min-width: 0;
     height: 3rem;
-}
-
-/* Zdjęcie od mechanika (od 40rem obok karty pytania) */
-
-.visit-photo {
-    flex-direction: column;
-    margin: 0;
-    background: var(--color-surface);
-}
-
-/* Zdjęcie wypełnia wysokość karty pytania, zamiast wyznaczać ją swoimi proporcjami */
-.visit-photo__image {
-    display: block;
-    flex: 1 1 auto;
-    width: 100%;
-    height: 0;
-    min-height: 12rem;
-    object-fit: cover;
-}
-
-.visit-photo__caption {
-    padding: var(--space-xs) 0.625rem;
-    background: var(--color-inverse);
-    color: var(--color-on-inverse);
-    font-size: var(--text-caption);
-}
-
-/* Przebieg naprawy: wykonane kroki ciemniejsze, bieżący czarny, przyszłe jasne */
-
-.visit-progress__list {
-    display: grid;
-    gap: 0.25rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.visit-progress__step {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
-    padding: var(--space-md) 0.875rem;
-    background: var(--color-surface);
-}
-
-.visit-progress__step[aria-current="step"] {
-    background: var(--color-ink);
-}
-
-.visit-progress__step[aria-current="step"] ~ .visit-progress__step {
-    background: var(--color-raised);
-}
-
-.visit-progress__title {
-    margin: 0;
-    font-size: var(--text-body);
-    font-weight: 600;
-}
-
-/* Szary z Figmy na ciemniejszym tle ma kontrast 4,36:1, więc tu używam o odcień ciemniejszego (4,7:1) */
-.visit-progress__detail {
-    margin: 0;
-    color: var(--color-muted-on-surface);
-    font-size: var(--text-caption);
-    line-height: var(--leading-text);
-    text-align: right;
-}
-
-.visit-progress__step[aria-current="step"] .visit-progress__title {
-    color: var(--color-on-ink);
-}
-
-.visit-progress__step[aria-current="step"] .visit-progress__detail {
-    color: var(--color-on-ink-muted);
 }
 
 /* Kosztorys, ostatni e-mail i historia (od 40rem) */
@@ -412,30 +337,6 @@
         grid-column: 1 / -1;
     }
 
-    .visit-progress__list {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--space-sm);
-    }
-
-    .visit-progress__step {
-        flex-direction: column;
-        align-items: flex-start;
-        justify-content: flex-start;
-        gap: var(--space-xs);
-        min-height: 7rem;
-        padding: var(--space-xl);
-    }
-
-    .visit-progress__title {
-        font-size: 1.25rem;
-        font-weight: 700;
-    }
-
-    .visit-progress__detail {
-        font-size: var(--text-body);
-        text-align: left;
-    }
-
     .visit-estimate,
     .visit-email {
         grid-column: span 6;
@@ -480,14 +381,6 @@
     .visit-decision__text p {
         font-size: 1.5rem;
         line-height: var(--leading-text);
-    }
-
-    .visit-progress__list {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    .visit-progress__step {
-        min-height: 8.75rem;
     }
 
     .visit-history__table th:last-child,
