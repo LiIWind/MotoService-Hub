@@ -27,6 +27,8 @@ services:
     volumes:
       - pg-data:/var/lib/postgresql/data
       - ./database:/docker-entrypoint-initdb.d:ro
+      - ./scripts:/scripts:ro
+      - ./exports:/exports
     # Przez TCP, bo podczas wczytywania skryptów startowych Postgres odpowiada tylko na gnieździe lokalnym
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
