@@ -2,7 +2,7 @@
 
 Aplikacja webowa warsztatu samochodowego: klient rezerwuje wizytę i śledzi naprawę, a warsztat prowadzi zlecenia, kosztorysy i przychody. Projekt na przedmiot „Projektowanie aplikacji internetowych”, napisany w czystym PHP 8.3 z własnym MVC, PostgreSQL 16 i Docker Compose.
 
-Strony pokazują na razie dane przykładowe z kodu. Baza opisana niżej jest gotowa, a podłączenie do niej stron to następny etap.
+Sekcja „Usługi i ceny” na stronie głównej pobiera dane z PostgreSQL. Tablica stanowisk, rezerwacje i panel warsztatu nadal pokazują przykładowe dane z kodu.
 
 ## Uruchomienie
 
@@ -37,6 +37,22 @@ W pgAdminie dodaj serwer z hostem `db`, portem `5432` oraz użytkownikiem i has�
 | `PGADMIN_CONTAINER_NAME`, `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD` | kontener i logowanie do pgAdmina |
 
 Plik `.env` nie trafia do repozytorium.
+
+## Jak działa cennik
+
+Po dopasowaniu `GET /` router tworzy `DefaultController` za pomocą funkcji zarejestrowanej w `public/index.php`. Funkcja otwiera połączenie PDO przez `Database` i przekazuje kontrolerowi gotowe `ServiceRepository`. Pozostałe trasy nie potrzebują tego połączenia.
+
+Repozytorium pobiera do pięciu wyróżnionych usług w kolejności rosnących identyfikatorów i osobno liczy wszystkie usługi. Mapuje wiersze na obiekty `Service`. Kontroler przygotowuje ceny w złotych, czas w minutach i nazwy stanowisk, a widok `home.html.php` wyświetla karty.
+
+Po zmianie mapowań klas w istniejącej instalacji uruchom `docker compose exec php composer dump-autoload`. Aby sprawdzić wynik, porównaj [cennik](http://localhost:8080/#uslugi) z poniższym zapytaniem w pgAdminie. Ceny w bazie są w groszach.
+
+```sql
+SELECT name, base_price, duration_minutes, station_type
+FROM services
+WHERE is_featured
+ORDER BY id
+LIMIT 5;
+```
 
 ## Baza danych
 
