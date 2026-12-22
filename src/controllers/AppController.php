@@ -18,6 +18,29 @@ abstract class AppController
         require $templatePath;
     }
 
+    // Twarde spacje trzymają kwotę z walutą w jednej linii.
+    protected function formatMoney(int $grosze, bool $showZeroGrosze = true): string
+    {
+        $decimals = $showZeroGrosze || $grosze % 100 !== 0 ? 2 : 0;
+
+        return number_format($grosze / 100, $decimals, ',', "\u{00A0}") . "\u{00A0}zł";
+    }
+
+    // Liczba z odmienionym rzeczownikiem: 1 auto, 3 auta, 12 aut.
+    protected function pluralize(int $count, string $one, string $few, string $many): string
+    {
+        $lastDigit = $count % 10;
+        $isTeen = intdiv($count % 100, 10) === 1;
+
+        $noun = match (true) {
+            $count === 1 => $one,
+            !$isTeen && $lastDigit >= 2 && $lastDigit <= 4 => $few,
+            default => $many,
+        };
+
+        return $count . ' ' . $noun;
+    }
+
     protected function renderNotFound(): void
     {
         http_response_code(404);

@@ -4,17 +4,26 @@ declare(strict_types=1);
 
 use App\Controller\ClientController;
 use App\Controller\DefaultController;
+use App\Controller\ErrorController;
 use App\Controller\EstimateController;
 use App\Controller\OrderController;
 use App\Controller\ReservationController;
 use App\Controller\SecurityController;
 use App\Controller\VisitController;
 use App\Controller\WorkshopController;
+use App\Database;
+use App\DatabaseException;
+use App\Repository\ServiceRepository;
 use App\Routing;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
-$routing = new Routing();
+// Połączenie powstaje dopiero po dopasowaniu trasy korzystającej z bazy.
+$routing = new Routing([
+    DefaultController::class => static fn () => new DefaultController(
+        new ServiceRepository((new Database())->connect()),
+    ),
+]);
 
 $routing->get('/reservation', ReservationController::class, 'index');
 $routing->get('/reservation/{id}', ReservationController::class, 'show');
@@ -30,11 +39,16 @@ $routing->get('/estimates/{id}', EstimateController::class, 'show');
 $routing->get('/revenue', WorkshopController::class, 'revenue');
 $routing->get('/', DefaultController::class, 'index');
 
-$routeFound = $routing->dispatch(
-    $_SERVER['REQUEST_METHOD'],
-    $_SERVER['REQUEST_URI'],
-);
+try {
+    $routeFound = $routing->dispatch(
+        $_SERVER['REQUEST_METHOD'],
+        $_SERVER['REQUEST_URI'],
+    );
 
-if (!$routeFound) {
-    (new DefaultController())->notFound();
+    if (!$routeFound) {
+        (new ErrorController())->notFound();
+    }
+} catch (DatabaseException $exception) {
+    error_log($exception->getMessage() . ' ' . $exception->getPrevious()?->getMessage());
+    (new ErrorController())->unavailable();
 }

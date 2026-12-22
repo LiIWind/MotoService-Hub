@@ -1,3 +1,4 @@
+<?php declare(strict_types=1); ?>
 <!doctype html>
 <html lang="pl">
 <head>
@@ -169,23 +170,26 @@
 
         <section class="services" id="uslugi" aria-labelledby="services-heading">
             <h2 class="services__title" id="services-heading">Usługi i ceny</h2>
-            <!-- Talia kart: zwinięta usługa to wąski grzbiet z nazwą, kliknięcie rozkłada kartę (bez JavaScriptu).
-                 Wspólny atrybut name sprawia, że przeglądarka trzyma rozłożoną tylko jedną kartę naraz. -->
-            <div class="services__deck">
-                <?php foreach ($services as $service): ?>
-                    <details class="service" name="services"<?= $service['open'] ? ' open' : '' ?>>
-                        <summary class="service__name"><?= htmlspecialchars($service['name'], ENT_QUOTES, 'UTF-8') ?></summary>
-                        <div class="service__body">
-                            <p class="service__text"><?= htmlspecialchars($service['description'], ENT_QUOTES, 'UTF-8') ?></p>
-                            <p class="service__details">
-                                <?= htmlspecialchars($service['details'], ENT_QUOTES, 'UTF-8') ?>
-                                <a class="service__link" href="/reservation">Zarezerwuj</a>
-                            </p>
-                        </div>
-                    </details>
-                <?php endforeach; ?>
-            </div>
-            <p class="services__more">14 usług w cenniku <a href="#uslugi">Pełny cennik</a></p>
+            <?php if ($serviceCards === []): ?>
+                <p class="home-lead">Obecnie nie ma wyróżnionych usług.</p>
+            <?php else: ?>
+                <!-- Wspólny atrybut name pozwala rozłożyć tylko jedną kartę naraz. -->
+                <div class="services__deck">
+                    <?php foreach ($serviceCards as $index => $card): ?>
+                        <details class="service" name="services"<?= $index === $openCard ? ' open' : '' ?>>
+                            <summary class="service__name"><?= htmlspecialchars($card['service']->getName(), ENT_QUOTES, 'UTF-8') ?></summary>
+                            <div class="service__body">
+                                <p class="service__text"><?= htmlspecialchars($card['service']->getDescription(), ENT_QUOTES, 'UTF-8') ?></p>
+                                <p class="service__details">
+                                    <?= htmlspecialchars($card['details'], ENT_QUOTES, 'UTF-8') ?>
+                                    <a class="service__link" href="/reservation">Zarezerwuj</a>
+                                </p>
+                            </div>
+                        </details>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+            <p class="services__more"><?= htmlspecialchars($serviceCountLabel, ENT_QUOTES, 'UTF-8') ?> w cenniku <a href="#uslugi">Pełny cennik</a></p>
         </section>
 
         <section class="faq" id="pytania" aria-labelledby="faq-heading">

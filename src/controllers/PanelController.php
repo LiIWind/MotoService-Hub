@@ -31,27 +31,6 @@ abstract class PanelController extends AppController
         'cancelled' => 'Anulowana',
     ];
 
-    // Twarde spacje trzymają kwotę z walutą w jednej linii.
-    protected function formatMoney(int $grosze): string
-    {
-        return number_format($grosze / 100, 2, ',', "\u{00A0}") . "\u{00A0}zł";
-    }
-
-    // Liczba z odmienionym rzeczownikiem: 1 auto, 3 auta, 12 aut.
-    protected function pluralize(int $count, string $one, string $few, string $many): string
-    {
-        $lastDigit = $count % 10;
-        $isTeen = intdiv($count % 100, 10) === 1;
-
-        $noun = match (true) {
-            $count === 1 => $one,
-            !$isTeen && $lastDigit >= 2 && $lastDigit <= 4 => $few,
-            default => $many,
-        };
-
-        return $count . ' ' . $noun;
-    }
-
     // Anulowana wizyta nie ma kosztorysu, więc jej adres kosztorysu to null.
     protected function presentOrder(array $order): array
     {

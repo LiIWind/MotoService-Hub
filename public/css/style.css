@@ -445,7 +445,26 @@ html:not([data-theme]) .theme-toggle {
     margin: 0;
 }
 
-/* Tytuł strony nad kafelkami (rezerwacja, jej podsumowanie, 404) */
+/* Strony błędów 404 i 503 */
+
+.error-page {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.error-lead {
+    max-width: 47.5rem;
+    margin: 0;
+    padding: 0 var(--space-lg) var(--space-2xl);
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    line-height: var(--leading-serif);
+}
+
+/* Tytuł strony nad kafelkami */
 
 .page-title {
     margin: 0;
@@ -626,6 +645,10 @@ html:not([data-theme]) .theme-toggle {
     .page-title {
         padding: var(--space-6xl) var(--space-2xl) var(--space-2xl);
         font-size: var(--text-price);
+    }
+
+    .error-lead {
+        padding: 0 var(--space-2xl) var(--space-4xl);
     }
 
     .steps ol {
