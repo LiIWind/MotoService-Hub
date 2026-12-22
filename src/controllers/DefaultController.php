@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Service;
+use App\Repository\ServiceRepository;
+
 final class DefaultController extends AppController
 {
     // Zdjęcia warsztatu z prototypu w Figmie: ścieżka i wymiary pliku (atrybuty width i height rezerwują miejsce przed wczytaniem).
@@ -22,9 +25,17 @@ final class DefaultController extends AppController
     private const OPENING_HOUR = 7;
     private const BOARD_HOURS = 11;
 
+    private const FEATURED_LIMIT = 5;
+
+    public function __construct(private readonly ServiceRepository $serviceRepository)
+    {
+    }
+
     public function index(): void
     {
         $stations = $this->stations();
+        $services = $this->serviceRepository->findFeatured(self::FEATURED_LIMIT);
+        $serviceCount = $this->serviceRepository->countAll();
 
         $this->render('home', [
             'pageTitle' => 'MotoService Hub',
@@ -36,13 +47,10 @@ final class DefaultController extends AppController
             ),
             'stations' => $stations,
             'freeHours' => $this->countFreeHours($stations),
-            'services' => $this->services(),
+            'serviceCards' => array_map($this->serviceCard(...), $services),
+            'openCard' => isset($services[3]) ? 3 : 0,
+            'serviceCountLabel' => $this->pluralize($serviceCount, 'usługa', 'usługi', 'usług'),
         ]);
-    }
-
-    public function notFound(): void
-    {
-        $this->renderNotFound();
     }
 
     // Arkusz zdjęć na górze strony (Web 01): kolumny kadrów, a w środkowej kolumnie między kadrami tekst powitalny (INTRO).
@@ -92,40 +100,22 @@ final class DefaultController extends AppController
         return $strip;
     }
 
-    // Cennik w sekcji Usługi i ceny. Ceny jak w zleceniach z prototypu; 'open' to karta rozłożona na starcie (jedna naraz).
-    private function services(): array
+    private function serviceCard(Service $service): array
     {
+        $station = match ($service->getStationType()) {
+            'lift' => 'podnośnik kolumnowy',
+            'alignment' => 'geometria kół',
+            'tyres' => 'opony i diagnostyka',
+        };
+
         return [
-            [
-                'name' => 'Wymiana oleju i filtrów',
-                'description' => 'Olej silnikowy z filtrem oleju, powietrza i kabinowym. Stary olej oddajemy do utylizacji.',
-                'details' => 'od 289 zł · podnośnik kolumnowy',
-                'open' => false,
-            ],
-            [
-                'name' => 'Diagnostyka komputerowa',
-                'description' => 'Odczyt błędów sterowników i sprawdzenie kontrolek. Wynik dostajesz e-mailem.',
-                'details' => 'od 149 zł · opony i diagnostyka',
-                'open' => false,
-            ],
-            [
-                'name' => 'Serwis klimatyzacji',
-                'description' => 'Odgrzybianie, kontrola szczelności i uzupełnienie czynnika.',
-                'details' => 'od 219 zł · podnośnik kolumnowy',
-                'open' => false,
-            ],
-            [
-                'name' => 'Hamulce: klocki przód',
-                'description' => 'Wymiana klocków z kontrolą tarcz i płynu. Jeśli tarcze są poniżej minimum, zapytamy o zgodę przed wymianą.',
-                'details' => 'od 320 zł · 90 min · podnośnik kolumnowy',
-                'open' => true,
-            ],
-            [
-                'name' => 'Geometria kół',
-                'description' => 'Pomiar i ustawienie zbieżności na stanowisku 3.',
-                'details' => 'od 180 zł · geometria kół',
-                'open' => false,
-            ],
+            'service' => $service,
+            'details' => sprintf(
+                'od %s · %d min · %s',
+                $this->formatMoney($service->getBasePriceInGrosze(), showZeroGrosze: false),
+                $service->getDurationMinutes(),
+                $station,
+            ),
         ];
     }
 

@@ -545,6 +545,7 @@
 }
 
 .service {
+    overflow-wrap: anywhere;
     transition: background-color var(--transition-fast);
 }
 
@@ -1057,8 +1058,7 @@
 
     .services__deck {
         display: flex;
-        height: 22.5rem;
-        overflow: hidden;
+        min-height: 22.5rem;
     }
 
     .service {
@@ -1069,7 +1069,7 @@
     /* Nazwa na grzbiecie ma szerokość rozłożonej karty i jest przycięta, jak w prototypie; wysokość całego kafelka */
     .service:not([open]) .service__name {
         width: 35rem;
-        height: 22.5rem;
+        height: 100%;
         padding: var(--space-2xl);
     }
 

@@ -2,26 +2,9 @@
    Pola jak w wierszu tablicy stanowisk. Treści jest mało, więc resztę wysokości ekranu wypełnia zdjęcie (na telefonie same pola),
    a stopka stoi na dole. */
 
-.not-found-page {
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 100vh;
-    min-height: 100dvh;
-}
-
 .not-found {
     display: grid;
     grid-template-rows: auto auto 1fr;
-}
-
-.not-found__lead {
-    max-width: 47.5rem;
-    margin: 0;
-    padding: 0 var(--space-lg) var(--space-2xl);
-    font-family: var(--font-serif);
-    font-size: 1.125rem;
-    line-height: var(--leading-serif);
 }
 
 .not-found__row,
@@ -100,10 +83,6 @@
     .not-found__photo {
         display: flex;
         margin: var(--space-sm) var(--space-md) 0;
-    }
-
-    .not-found__lead {
-        padding: 0 var(--space-2xl) var(--space-4xl);
     }
 
     .not-found__nav ul {

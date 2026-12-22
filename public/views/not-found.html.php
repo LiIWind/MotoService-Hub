@@ -1,3 +1,4 @@
+<?php declare(strict_types=1); ?>
 <!doctype html>
 <html lang="pl">
 <head>
@@ -9,12 +10,12 @@
     <link rel="stylesheet" href="/css/not-found.css">
     <script src="/js/theme.js" defer></script>
 </head>
-<body class="not-found-page">
+<body class="error-page">
     <?php require __DIR__ . '/partials/client-header.html.php'; ?>
 
     <main class="site-main not-found">
         <h1 class="page-title">Tej strony nie ma</h1>
-        <p class="not-found__lead">Sprawdź adres albo numer rezerwacji. Możesz też wrócić na <a class="text-link" href="/">stronę główną</a>.</p>
+        <p class="error-lead">Sprawdź adres albo numer rezerwacji. Możesz też wrócić na <a class="text-link" href="/">stronę główną</a>.</p>
 
         <!-- Wiersz jak na tablicy stanowisk: ciemne pole mówi, co się stało, a jasne prowadzą dalej -->
         <div class="not-found__row">
