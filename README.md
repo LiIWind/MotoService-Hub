@@ -171,25 +171,32 @@ erDiagram
 - **Widok `v_estimate_totals`:** suma, kwota do decyzji, kwota odrzucona i stan każdego kosztorysu.
 - **Widok `v_monthly_revenue`:** przychód, liczba odebranych i anulowanych zleceń oraz średnia wartość zlecenia w miesiącu.
 
-Można to sprawdzić w pgAdminie na danych demo:
+Można to sprawdzić w pgAdminie na danych demo. Każdy blok uruchom osobno.
+
+Wyzwalacz: po zmianie statusu w historii pojawia się nowy wiersz.
 
 ```sql
--- Wyzwalacz: w historii pojawia się nowy wiersz
-UPDATE orders SET status = 'ready' WHERE id = 2481;
-SELECT status, changed_at FROM order_status_history WHERE order_id = 2481 ORDER BY id;
+UPDATE orders SET status = 'in_progress' WHERE id = 2486;
+SELECT status, changed_at FROM order_status_history WHERE order_id = 2486 ORDER BY id;
+```
 
--- Blokada terminów: baza odrzuca drugie zlecenie w tym samym terminie
+Blokada terminów: to polecenie ma zakończyć się błędem `orders_station_overlap`, bo termin jest zajęty.
+
+```sql
 INSERT INTO orders (car_id, service_id, station_id, starts_at, ends_at)
 SELECT car_id, service_id, station_id, starts_at, ends_at FROM orders WHERE id = 2481;
+```
 
--- Widoki
+Widoki: kosztorys jednego zlecenia i przychody według miesięcy.
+
+```sql
 SELECT * FROM v_estimate_totals WHERE order_id = 2481;
 SELECT * FROM v_monthly_revenue ORDER BY month;
 ```
 
 ### Odtworzenie bazy
 
-Dane są w wolumenie `pg-data`, więc przetrwają `docker compose down`. Daty demo liczą się od dnia utworzenia bazy. Żeby tablica znowu miała zlecenia na dziś albo żeby wczytać zmieniony schemat, trzeba utworzyć bazę od nowa. **Usuwa to wszystkie dane z bazy.**
+Dane są w wolumenie `pg-data`, więc przetrwają `docker compose down`. Daty demo liczą się od dnia utworzenia bazy. W bazie utworzonej w sobotę lub niedzielę pełny dzień pracy wypada dopiero w poniedziałek, dlatego przed prezentacją najlepiej odtworzyć ją w dzień roboczy. Żeby tablica znowu miała zlecenia na dziś albo żeby wczytać zmieniony schemat, trzeba utworzyć bazę od nowa. **Usuwa to wszystkie dane z bazy.**
 
 ```bash
 docker compose rm -sf db
@@ -202,7 +209,7 @@ Nazwę wolumenu pokazuje drugie polecenie; zaczyna się od nazwy folderu z proje
 
 ### Eksport i import
 
-Eksport zapisuje bazę do `exports/database.sql`:
+Eksport zapisuje bazę do `exports/database.sql`. Daty w tym pliku zostają z dnia eksportu, więc do pokazu lepiej użyć danych z `database/`.
 
 ```bash
 docker compose exec db sh -c 'sh /scripts/export-database.sh'
