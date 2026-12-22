@@ -16,6 +16,8 @@ services:
     build:
       context: .
       dockerfile: docker/db/Dockerfile
+    # Godziny wpisywane ręcznie, np. w pgAdminie, są wtedy czasem warszawskim, a nie UTC
+    command: ["postgres", "-c", "timezone=Europe/Warsaw"]
     ports:
       - "${POSTGRES_PORT:-5433}:5432"
     environment:
@@ -25,12 +27,29 @@ services:
     networks:
       - pg-network
     volumes:
-      - ./docker/db:/docker-entrypoint-initdb.d
+      - pg-data:/var/lib/postgresql/data
+      - ./database:/docker-entrypoint-initdb.d:ro
+      - ./scripts:/scripts:ro
+      - ./exports:/exports
+    # Przez TCP, bo podczas wczytywania skryptów startowych Postgres odpowiada tylko na gnieździe lokalnym
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
   
   php:
     build:
       context: .
       dockerfile: docker/php/Dockerfile
+    environment:
+      POSTGRES_HOST: ${POSTGRES_HOST:-db}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
       - .:/app
     networks:

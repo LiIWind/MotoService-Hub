@@ -1,0 +1,3 @@
+# Skrypty i SQL działają w kontenerach z Linuksem, więc końce linii zawsze LF
+*.sh text eol=lf
+*.sql text eol=lf
