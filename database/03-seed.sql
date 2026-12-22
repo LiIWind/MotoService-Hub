@@ -10,10 +10,8 @@ SET LOCAL client_min_messages = warning;
 
 CREATE SCHEMA demo;
 
-CREATE FUNCTION demo.now() RETURNS TIMESTAMPTZ LANGUAGE sql STABLE AS $$ SELECT CURRENT_TIMESTAMP $$;
-
 CREATE FUNCTION demo.today() RETURNS DATE LANGUAGE sql STABLE AS $$
-    SELECT (demo.now() AT TIME ZONE 'Europe/Warsaw')::DATE
+    SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Warsaw')::DATE
 $$;
 
 -- Ten sam dzień, a w weekend najbliższy poniedziałek

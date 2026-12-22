@@ -16,6 +16,8 @@ services:
     build:
       context: .
       dockerfile: docker/db/Dockerfile
+    # Godziny wpisywane ręcznie, np. w pgAdminie, są wtedy czasem warszawskim, a nie UTC
+    command: ["postgres", "-c", "timezone=Europe/Warsaw"]
     ports:
       - "${POSTGRES_PORT:-5433}:5432"
     environment:

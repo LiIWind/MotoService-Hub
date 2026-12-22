@@ -24,9 +24,9 @@ FOR EACH ROW EXECUTE FUNCTION record_order_status();
 CREATE VIEW v_estimate_totals AS
 SELECT
     estimates.order_id,
-    COALESCE(SUM(items.amount) FILTER (WHERE items.decision = 'agreed'), 0)::INTEGER AS total,
-    COALESCE(SUM(items.amount) FILTER (WHERE items.decision = 'pending'), 0)::INTEGER AS pending,
-    COALESCE(SUM(items.amount) FILTER (WHERE items.decision = 'declined'), 0)::INTEGER AS declined,
+    COALESCE(SUM(items.amount) FILTER (WHERE items.decision = 'agreed'), 0) AS total,
+    COALESCE(SUM(items.amount) FILTER (WHERE items.decision = 'pending'), 0) AS pending,
+    COALESCE(SUM(items.amount) FILTER (WHERE items.decision = 'declined'), 0) AS declined,
     CASE
         WHEN estimates.sent_at IS NULL THEN 'draft'
         WHEN COUNT(*) FILTER (WHERE items.decision = 'pending') > 0 THEN 'waiting'
@@ -42,8 +42,8 @@ CREATE VIEW v_monthly_revenue AS
 SELECT
     DATE_TRUNC('month', orders.starts_at AT TIME ZONE 'Europe/Warsaw')::DATE AS month,
     COUNT(*) FILTER (WHERE orders.status = 'picked_up')::INTEGER AS completed_orders,
-    COALESCE(SUM(totals.total) FILTER (WHERE orders.status = 'picked_up'), 0)::INTEGER AS revenue,
-    COALESCE(ROUND(AVG(COALESCE(totals.total, 0)) FILTER (WHERE orders.status = 'picked_up')), 0)::INTEGER AS average_order,
+    COALESCE(SUM(totals.total) FILTER (WHERE orders.status = 'picked_up'), 0)::BIGINT AS revenue,
+    COALESCE(ROUND(AVG(COALESCE(totals.total, 0)) FILTER (WHERE orders.status = 'picked_up')), 0)::BIGINT AS average_order,
     COUNT(*) FILTER (WHERE orders.status = 'cancelled')::INTEGER AS cancelled_orders
 FROM orders
 LEFT JOIN v_estimate_totals AS totals ON totals.order_id = orders.id
