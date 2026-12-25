@@ -1,3 +1,4 @@
+<?php declare(strict_types=1); ?>
 <!doctype html>
 <html lang="pl">
 <head>
@@ -18,7 +19,7 @@
                 <h1 class="panel-title">Zlecenia</h1>
                 <p class="panel-head__summary"><?= htmlspecialchars($summary, ENT_QUOTES, 'UTF-8') ?></p>
             </div>
-            <a class="panel-action" href="#">Nowe zlecenie</a>
+            <button type="button" class="panel-action" disabled>Nowe zlecenie</button>
         </div>
 
         <?php require __DIR__ . '/partials/order-filters.html.php'; ?>
@@ -38,17 +39,17 @@
                         <th scope="col">Kwota</th>
                     </tr>
                 </thead>
-                <?php foreach ($days as $day => $orders): ?>
+                <?php foreach ($days as $day): ?>
                     <tbody>
                         <tr>
-                            <th class="orders-page__day" scope="rowgroup" colspan="7"><?= htmlspecialchars($day, ENT_QUOTES, 'UTF-8') ?></th>
+                            <th class="orders-page__day" scope="rowgroup" colspan="7"><?= htmlspecialchars($day['heading'], ENT_QUOTES, 'UTF-8') ?></th>
                         </tr>
-                        <?php foreach ($orders as $order): ?>
+                        <?php foreach ($day['orders'] as $order): ?>
                             <tr>
                                 <td><?= htmlspecialchars($order['time'], ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="orders__vehicle">
                                     <strong><?= htmlspecialchars($order['plate'], ENT_QUOTES, 'UTF-8') ?></strong>
-                                    <span><?= htmlspecialchars($order['car'], ENT_QUOTES, 'UTF-8') ?></span>
+                                    <span><?= htmlspecialchars($order['car'] . ' · ' . $order['number'], ENT_QUOTES, 'UTF-8') ?></span>
                                 </td>
                                 <td><a class="orders-page__link" href="<?= htmlspecialchars($order['clientUrl'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($order['client'], ENT_QUOTES, 'UTF-8') ?></a></td>
                                 <td><?= htmlspecialchars($order['service'], ENT_QUOTES, 'UTF-8') ?></td>
@@ -69,16 +70,16 @@
 
             <!-- Na telefonie te same zlecenia jako listy dwuwierszowe; wiersz prowadzi do kosztorysu -->
             <div class="orders-page__days">
-                <?php foreach ($days as $day => $orders): ?>
+                <?php foreach ($days as $day): ?>
                     <section>
-                        <h2 class="orders-page__heading"><?= htmlspecialchars($day, ENT_QUOTES, 'UTF-8') ?></h2>
+                        <h2 class="orders-page__heading"><?= htmlspecialchars($day['heading'], ENT_QUOTES, 'UTF-8') ?></h2>
                         <ol class="panel-list">
                             <?php
-                            foreach ($orders as $order) {
+                            foreach ($day['orders'] as $order) {
                                 $row = [
                                     'title' => $order['time'] . "\u{2002}" . $order['plate'] . ' · ' . $order['service'],
                                     'value' => $order['amount'],
-                                    'meta' => $order['client'] . ' · ' . $order['car'],
+                                    'meta' => $order['client'] . ' · ' . $order['car'] . ' · ' . $order['number'],
                                     'url' => $order['estimateUrl'],
                                     'status' => $order['status'],
                                     'statusLabel' => $order['statusLabel'],

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\SampleWorkshopData;
+use App\Model\Estimate;
+use App\Model\Order;
+use App\Repository\EstimateRepository;
+use App\Repository\OrderRepository;
 
 final class EstimateController extends PanelController
 {
@@ -37,11 +40,10 @@ final class EstimateController extends PanelController
         ],
     ];
 
-    private SampleWorkshopData $workshop;
-
-    public function __construct()
-    {
-        $this->workshop = new SampleWorkshopData();
+    public function __construct(
+        private readonly OrderRepository $orders,
+        private readonly EstimateRepository $estimates,
+    ) {
     }
 
     public function index(): void
@@ -51,67 +53,50 @@ final class EstimateController extends PanelController
 
     public function show(int $id): void
     {
-        $order = $this->workshop->findOrder($id);
+        $this->renderEstimates($id);
+    }
 
-        if ($order === null || $order['estimate'] === null) {
+    private function renderEstimates(?int $orderId): void
+    {
+        $groups = array_fill_keys(array_keys(self::STATES), []);
+        $selected = null;
+        foreach ($this->orders->findWithEstimate() as $order) {
+            $groups[$order->getEstimateState()][] = $order;
+            if ($order->getId() === $orderId) {
+                $selected = $order;
+            }
+        }
+
+        $groups = array_filter($groups);
+        $isOpen = $orderId !== null;
+        if (!$isOpen && $groups !== []) {
+            $selected = $groups[array_key_first($groups)][0];
+        }
+
+        $estimate = $selected === null ? null : $this->estimates->findByOrderId($selected->getId());
+        if ($estimate === null && ($isOpen || $selected !== null)) {
             $this->renderNotFound();
 
             return;
         }
 
-        $this->renderEstimates($order);
-    }
-
-    // Bez wybranego kosztorysu (null) na komputerze obok listy widać pierwszy z niej, a na telefonie samą listę.
-    private function renderEstimates(?array $selected): void
-    {
-        $groups = $this->groupByState($this->ordersWithEstimate());
-        $isOpen = $selected !== null;
-        $selected ??= reset($groups)[0];
-
         $this->render('estimates', [
-            'pageTitle' => $isOpen ? 'Kosztorys MS-' . $selected['number'] : 'Kosztorysy',
+            'pageTitle' => $isOpen ? 'Kosztorys ' . $selected->getNumber() : 'Kosztorysy',
             'activePanelLink' => 'estimates',
             'isPanelSubpage' => $isOpen,
             ...self::MECHANIC,
             'panelScreenTitle' => $isOpen ? 'Kosztorys' : 'Kosztorysy',
             'isOpen' => $isOpen,
             'summary' => $this->summarize($groups),
-            'estimateGroups' => $this->presentGroups($groups, $selected['number']),
-            'order' => $this->presentOrder($selected),
-            'clientPhone' => $selected['clientPhone'],
-            'estimate' => $this->presentEstimate($selected['estimate']),
+            'estimateGroups' => $this->presentGroups($groups, $selected?->getId()),
+            'order' => $selected === null ? null : $this->presentOrder($selected),
+            'clientPhone' => $selected?->getClientPhone(),
+            'dial' => $selected === null ? null : $this->dialNumber($selected->getClientPhone()),
+            'estimate' => $estimate === null ? null : $this->presentEstimate($selected, $estimate),
         ]);
     }
 
-    // Zlecenia z kosztorysem, od ostatnio zmienionego.
-    private function ordersWithEstimate(): array
-    {
-        $orders = array_filter(
-            $this->workshop->findOrders(),
-            static fn (array $order): bool => $order['estimate'] !== null,
-        );
-        usort(
-            $orders,
-            static fn (array $a, array $b): int => $b['estimate']['updatedAt'] <=> $a['estimate']['updatedAt'],
-        );
-
-        return $orders;
-    }
-
-    // Grupy w kolejności STATES, bez pustych.
-    private function groupByState(array $orders): array
-    {
-        $groups = array_fill_keys(array_keys(self::STATES), []);
-
-        foreach ($orders as $order) {
-            $groups[$order['estimate']['state']][] = $order;
-        }
-
-        return array_filter($groups);
-    }
-
-    private function presentGroups(array $groups, int $selectedNumber): array
+    private function presentGroups(array $groups, ?int $selectedId): array
     {
         $presented = [];
 
@@ -119,7 +104,7 @@ final class EstimateController extends PanelController
             $presented[] = [
                 'heading' => self::STATES[$state]['group'],
                 'rows' => array_map(
-                    fn (array $order): array => $this->estimateRow($order, $order['number'] === $selectedNumber),
+                    fn (Order $order): array => $this->estimateRow($order, $order->getId() === $selectedId),
                     $orders,
                 ),
             ];
@@ -129,14 +114,14 @@ final class EstimateController extends PanelController
     }
 
     // Przy czekającym kosztorysie ważniejsza od sumy jest kwota, o którą pytamy klienta.
-    private function estimateRow(array $order, bool $isCurrent): array
+    private function estimateRow(Order $order, bool $isCurrent): array
     {
         $presented = $this->presentOrder($order);
-        $isWaiting = $order['estimate']['state'] === 'waiting';
+        $isWaiting = $order->getEstimateState() === 'waiting';
 
         return [
             'title' => $presented['plate'] . ' · ' . $presented['service'],
-            'value' => $isWaiting ? '+' . $this->formatMoney($order['estimate']['extra']) : $presented['amount'],
+            'value' => $isWaiting ? '+' . $this->formatMoney($order->getPendingInGrosze()) : $presented['amount'],
             'meta' => $presented['client'] . ' · ' . $presented['number'],
             'url' => $presented['estimateUrl'],
             'status' => null,
@@ -145,33 +130,36 @@ final class EstimateController extends PanelController
         ];
     }
 
-    private function presentEstimate(array $estimate): array
+    private function presentEstimate(Order $order, Estimate $estimate): array
     {
-        $state = self::STATES[$estimate['state']];
-        $items = array_map(
-            fn (array $item): array => [...$item, 'amount' => $this->formatMoney($item['amount'])],
-            $estimate['items'],
-        );
+        $state = self::STATES[$order->getEstimateState()];
+        $date = $order->getEstimateState() === 'waiting' ? $estimate->getSentAt() : $estimate->getUpdatedAt();
+        $items = ['agreed' => [], 'pending' => [], 'declined' => []];
+        foreach ($estimate->getItems() as $item) {
+            $items[$item->getDecision()][] = [
+                'label' => $item->getLabel(),
+                'amount' => $this->formatMoney($item->getAmountInGrosze()),
+            ];
+        }
 
         return [
-            'state' => $estimate['state'],
+            'state' => $order->getEstimateState(),
             'stateLabel' => $state['label'],
-            'updated' => sprintf($state['updated'], $estimate['updatedAt']->format('d.m.Y, G:i')),
+            'updated' => sprintf($state['updated'], $date->format('d.m.Y, G:i')),
             'action' => $state['action'],
-            'note' => $estimate['note'],
-            'agreedItems' => array_filter($items, static fn (array $item): bool => $item['decision'] === 'agreed'),
-            'extraItems' => array_filter($items, static fn (array $item): bool => $item['decision'] !== 'agreed'),
-            'total' => $this->formatMoney($estimate['total']),
-            'totalWithExtra' => $estimate['state'] === 'waiting'
-                ? $this->formatMoney($estimate['total'] + $estimate['extra'])
-                : null,
+            'note' => $estimate->getNote(),
+            'items' => $items,
+            'total' => $this->formatMoney($order->getTotalInGrosze()),
+            'totalWithExtra' => $items['pending'] === []
+                ? null
+                : $this->formatMoney($order->getTotalInGrosze() + $order->getPendingInGrosze()),
         ];
     }
 
     private function summarize(array $groups): string
     {
         $waitingAmount = array_sum(array_map(
-            static fn (array $order): int => $order['estimate']['extra'],
+            static fn (Order $order): int => $order->getPendingInGrosze(),
             $groups['waiting'] ?? [],
         ));
 
