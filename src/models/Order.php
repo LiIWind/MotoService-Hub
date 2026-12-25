@@ -15,6 +15,7 @@ final class Order
         private readonly string $model,
         private readonly int $clientId,
         private readonly string $clientName,
+        private readonly string $clientPhone,
         private readonly int $serviceId,
         private readonly string $serviceName,
         private readonly int $stationId,
@@ -65,6 +66,11 @@ final class Order
     public function getClientName(): string
     {
         return $this->clientName;
+    }
+
+    public function getClientPhone(): string
+    {
+        return $this->clientPhone;
     }
 
     public function getServiceId(): int

@@ -16,7 +16,7 @@ final class OrderRepository
     private const SELECT_ORDER = <<<'SQL'
         SELECT o.id, o.starts_at, o.ends_at, o.status,
                o.car_id, c.plate, c.make, c.model,
-               c.owner_id, client.name AS client_name,
+               c.owner_id, client.name AS client_name, client.phone AS client_phone,
                o.service_id, service.name AS service_name,
                o.station_id, station.number AS station_number,
                o.mechanic_id, mechanic.name AS mechanic_name,
@@ -60,6 +60,14 @@ final class OrderRepository
     }
 
     /** @return list<Order> */
+    public function findWithEstimate(): array
+    {
+        return $this->fetchOrders(
+            'JOIN estimates e ON e.order_id = o.id ORDER BY e.updated_at DESC, o.id DESC',
+        );
+    }
+
+    /** @return list<Order> */
     private function fetchOrders(string $clause, array $parameters = []): array
     {
         try {
@@ -81,6 +89,7 @@ final class OrderRepository
             model: $row['model'],
             clientId: (int) $row['owner_id'],
             clientName: $row['client_name'],
+            clientPhone: $row['client_phone'],
             serviceId: (int) $row['service_id'],
             serviceName: $row['service_name'],
             stationId: (int) $row['station_id'],
