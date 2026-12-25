@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\SampleWorkshopData;
+use App\Model\Car;
+use App\Model\Order;
+use App\Model\User;
+use App\Repository\CarRepository;
+use App\Repository\OrderRepository;
+use App\Repository\UserRepository;
 
 final class ClientController extends PanelController
 {
-    private SampleWorkshopData $workshop;
-
-    public function __construct()
-    {
-        $this->workshop = new SampleWorkshopData();
+    public function __construct(
+        private readonly UserRepository $users,
+        private readonly CarRepository $cars,
+        private readonly OrderRepository $orders,
+    ) {
     }
 
     public function index(): void
@@ -22,7 +27,7 @@ final class ClientController extends PanelController
 
     public function show(int $id): void
     {
-        $client = $this->workshop->findClient($id);
+        $client = $this->users->findClientById($id);
 
         if ($client === null) {
             $this->renderNotFound();
@@ -34,14 +39,16 @@ final class ClientController extends PanelController
     }
 
     // Bez wybranego klienta (null) na komputerze obok listy widać kartę pierwszego, a na telefonie samą listę.
-    private function renderClients(?array $client): void
+    private function renderClients(?User $client): void
     {
-        $clients = $this->workshop->findClients();
+        $clients = $this->users->findClients();
+        $cars = $this->cars->findGroupedByClient();
         $isOpen = $client !== null;
-        $client ??= $clients[0];
+        $client ??= $clients[0] ?? null;
+        $visits = $client === null ? [] : $this->orders->findByClient($client->getId());
 
         $this->render('clients', [
-            'pageTitle' => $isOpen ? $client['name'] : 'Klienci',
+            'pageTitle' => $isOpen ? $client->getName() : 'Klienci',
             'activePanelLink' => 'clients',
             'isPanelSubpage' => $isOpen,
             ...self::MECHANIC,
@@ -50,41 +57,45 @@ final class ClientController extends PanelController
             'summary' => sprintf(
                 '%s, %s. Kolejność według nazwisk.',
                 $this->pluralize(count($clients), 'klient', 'klientów', 'klientów'),
-                $this->pluralize(array_sum(array_map(
-                    static fn (array $client): int => count($client['cars']),
-                    $clients,
-                )), 'auto', 'auta', 'aut'),
+                $this->pluralize(array_sum(array_map('count', $cars)), 'auto', 'auta', 'aut'),
             ),
             'clientRows' => array_map(
-                fn (array $listed): array => $this->clientRow($listed, $listed['id'] === $client['id']),
+                fn (User $listed): array => $this->clientRow(
+                    $listed,
+                    $cars[$listed->getId()] ?? [],
+                    $listed->getId() === $client?->getId(),
+                ),
                 $clients,
             ),
             'client' => $client,
-            'visitRows' => array_map($this->visitRow(...), $this->workshop->findOrdersByClient($client['id'])),
+            'dial' => $client === null ? null : $this->dialNumber($client->getPhone()),
+            'clientCars' => $cars[$client?->getId()] ?? [],
+            'visitRows' => array_map($this->visitRow(...), $visits),
         ]);
     }
 
-    private function clientRow(array $client, bool $isCurrent): array
+    /** @param list<Car> $cars */
+    private function clientRow(User $client, array $cars, bool $isCurrent): array
     {
         return [
-            'title' => $client['name'],
-            'value' => $this->pluralize(count($client['cars']), 'auto', 'auta', 'aut'),
-            'meta' => implode(', ', array_column($client['cars'], 'plate')),
-            'url' => '/clients/' . $client['id'],
+            'title' => $client->getName(),
+            'value' => $this->pluralize(count($cars), 'auto', 'auta', 'aut'),
+            'meta' => implode(', ', array_map(static fn (Car $car): string => $car->getPlate(), $cars)),
+            'url' => '/clients/' . $client->getId(),
             'status' => null,
             'statusLabel' => null,
             'current' => $isCurrent,
         ];
     }
 
-    private function visitRow(array $order): array
+    private function visitRow(Order $order): array
     {
         $visit = $this->presentOrder($order);
 
         return [
             'title' => $visit['service'],
             'value' => $visit['amount'],
-            'meta' => $visit['date'] . ' · ' . $visit['plate'],
+            'meta' => $visit['date'] . ' · ' . $visit['plate'] . ' · ' . $visit['number'],
             'url' => $visit['estimateUrl'],
             'status' => $visit['status'],
             'statusLabel' => $visit['statusLabel'],

@@ -13,7 +13,11 @@ use App\Controller\VisitController;
 use App\Controller\WorkshopController;
 use App\Database;
 use App\DatabaseException;
+use App\Repository\CarRepository;
+use App\Repository\EstimateRepository;
+use App\Repository\OrderRepository;
 use App\Repository\ServiceRepository;
+use App\Repository\UserRepository;
 use App\Routing;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
@@ -23,6 +27,19 @@ $routing = new Routing([
     DefaultController::class => static fn () => new DefaultController(
         new ServiceRepository((new Database())->connect()),
     ),
+    OrderController::class => static fn () => new OrderController(
+        new OrderRepository((new Database())->connect()),
+    ),
+    ClientController::class => static function (): ClientController {
+        $pdo = (new Database())->connect();
+
+        return new ClientController(new UserRepository($pdo), new CarRepository($pdo), new OrderRepository($pdo));
+    },
+    EstimateController::class => static function (): EstimateController {
+        $pdo = (new Database())->connect();
+
+        return new EstimateController(new OrderRepository($pdo), new EstimateRepository($pdo));
+    },
 ]);
 
 $routing->get('/reservation', ReservationController::class, 'index');

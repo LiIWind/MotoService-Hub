@@ -81,11 +81,16 @@ final class Routing
                 ARRAY_FILTER_USE_KEY,
             );
 
-            $parameters = array_map(
-                static fn (string $value): int|string =>
-                    ctype_digit($value) ? (int) $value : $value,
-                $parameters,
-            );
+            foreach ($parameters as $name => $value) {
+                $id = filter_var(ltrim($value, '0'), FILTER_VALIDATE_INT, [
+                    'options' => ['min_range' => 1],
+                ]);
+                if ($id === false) {
+                    return false;
+                }
+
+                $parameters[$name] = $id;
+            }
 
             $controllerClass = $route['controller'];
             $factory = $this->controllerFactories[$controllerClass] ?? null;

@@ -2,11 +2,13 @@
 
 Aplikacja webowa warsztatu samochodowego: klient rezerwuje wizytę i śledzi naprawę, a warsztat prowadzi zlecenia, kosztorysy i przychody. Projekt na przedmiot „Projektowanie aplikacji internetowych”, napisany w czystym PHP 8.3 z własnym MVC, PostgreSQL 16 i Docker Compose.
 
-Sekcja „Usługi i ceny” na stronie głównej pobiera dane z PostgreSQL. Tablica stanowisk, rezerwacje i panel warsztatu nadal pokazują przykładowe dane z kodu.
+Cennik, zlecenia, klienci i kosztorysy pobierają dane z PostgreSQL. Tablica mechanika, przychody, publiczna dostępność, rezerwacje i wizyty klienta nadal pokazują dane przykładowe.
+
+**Uruchamiaj lokalnie z fikcyjnymi danymi.** Panel ma wyłącznie trasy odczytu. Do czasu wdrożenia sesji i ról dostęp do danych nie wymaga logowania. Tożsamość w nagłówku służy do demonstracji.
 
 ## Uruchomienie
 
-Potrzebny jest Docker z Docker Compose. Polecenia działają tak samo w PowerShellu i w Bashu.
+Potrzebny jest Docker z Docker Compose. Polecenia działają w PowerShellu i w Bashu. Pomiń kopiowanie, jeśli masz już własny plik `.env`.
 
 ```bash
 cp .env.example .env
@@ -40,7 +42,7 @@ Plik `.env` nie trafia do repozytorium.
 
 ## Jak działa cennik
 
-Po dopasowaniu `GET /` router tworzy `DefaultController` za pomocą funkcji zarejestrowanej w `public/index.php`. Funkcja otwiera połączenie PDO przez `Database` i przekazuje kontrolerowi gotowe `ServiceRepository`. Pozostałe trasy nie potrzebują tego połączenia.
+Po dopasowaniu `GET /` router tworzy `DefaultController` za pomocą funkcji zarejestrowanej w `public/index.php`. Funkcja otwiera połączenie PDO przez `Database` i przekazuje kontrolerowi gotowe `ServiceRepository`. Każda fabryka kontrolera panelu przekazuje jedno połączenie wszystkim potrzebnym repozytoriom. Błąd bazy daje odpowiedź 503, a szczegóły trafiają do logu PHP.
 
 Repozytorium pobiera do pięciu wyróżnionych usług w kolejności rosnących identyfikatorów i osobno liczy wszystkie usługi. Mapuje wiersze na obiekty `Service`. Kontroler przygotowuje ceny w złotych, czas w minutach i nazwy stanowisk, a widok `home.html.php` wyświetla karty.
 
@@ -53,6 +55,14 @@ WHERE is_featured
 ORDER BY id
 LIMIT 5;
 ```
+
+## Jak sprawdzić panel warsztatu
+
+1. Otwórz [zlecenia oczekujące na klienta](http://localhost:8080/orders?status=waiting). Na danych demo widać MS-2481, samochód KR 4X21B i kwotę 500 zł. Filtr zmienia wiersze, liczniki nadal opisują wszystkie 86 zleceń. [Gotowe do odbioru](http://localhost:8080/orders?status=ready) są cztery auta.
+2. Na komputerze kliknij nazwisko, aby otworzyć [kartę klientki](http://localhost:8080/clients/1). Historia obejmuje kolejno MS-2481, MS-2257, MS-1862 i MS-1704. Ostatnie zlecenie nie ma kosztorysu. Na telefonie wiersz zlecenia otwiera kosztorys, z którego można przejść do klientki.
+3. W [kosztorysie MS-2481](http://localhost:8080/estimates/2481) dwie uzgodnione pozycje dają 500 zł. Po akceptacji dodatkowych 410 zł suma wyniesie 910 zł. W [MS-2479](http://localhost:8080/estimates/2479) odrzucone 260 zł pozostaje poza sumą 180 zł. [MS-2472](http://localhost:8080/estimates/2472) jest szkicem. Adres `/estimates/1704` zwraca 404.
+
+Numer MS odpowiada `orders.id`. Listy zleceń i kosztorysów oraz historia klienta korzystają ze wspólnego zapytania w `OrderRepository`. Połączenie `LEFT JOIN v_estimate_totals` zachowuje zlecenia bez kosztorysu i pozwala odróżnić je od kosztorysów o wartości zero. Pozycje pobierane są tylko dla wybranego kosztorysu.
 
 ## Baza danych
 
@@ -237,3 +247,25 @@ Import do nowej, pustej bazy `motoservice_import`:
 docker compose exec db sh -c 'createdb -U $POSTGRES_USER motoservice_import'
 docker compose exec db sh -c 'psql -v ON_ERROR_STOP=1 -U $POSTGRES_USER -d motoservice_import -f /exports/database.sql'
 ```
+
+## Testy integracyjne panelu
+
+Po uruchomieniu kontenerów `db` i `php` utwórz **raz** osobną bazę `motoservice_test` z danymi demo. Jeśli już ją przygotowano, przejdź od razu do testu. Polecenie zatrzyma się, jeśli baza istnieje.
+
+```bash
+docker compose exec -T db sh -ec 'createdb -U "$POSTGRES_USER" motoservice_test; for script in /docker-entrypoint-initdb.d/*.sql; do psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d motoservice_test -f "$script"; done'
+```
+
+Uruchom test z katalogu projektu. Wymaga niezmienionych danych demo. Zmiana zmiennej `POSTGRES_DB` dotyczy tylko tego procesu.
+
+```bash
+docker compose exec -T -e POSTGRES_DB=motoservice_test php php tests/integration/PanelTest.php
+```
+
+Oczekiwany wynik każdego uruchomienia
+
+```text
+OK: zlecenia, klienci, kosztorysy i puste widoki.
+```
+
+Test weryfikuje nazwę bazy przed zapisem i wycofuje transakcje. Kolejne uruchomienia mogą przydzielać inne ID. `PanelTest` sprawdza spójność danych demo, kodowanie danych w HTML, puste listy i kosztorysy z różnymi decyzjami klienta.
