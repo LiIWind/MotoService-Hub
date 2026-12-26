@@ -5,12 +5,14 @@ declare(strict_types=1);
 use App\Controller\ClientController;
 use App\Controller\EstimateController;
 use App\Controller\OrderController;
+use App\Controller\RevenueController;
 use App\Controller\WorkshopController;
 use App\Model\Order;
 use App\Repository\CarRepository;
 use App\Repository\EstimateRepository;
 use App\Repository\OpeningHoursRepository;
 use App\Repository\OrderRepository;
+use App\Repository\RevenueRepository;
 use App\Repository\StationRepository;
 use App\Repository\UserRepository;
 use App\WorkshopCalendar;
@@ -22,6 +24,7 @@ final class PanelTest extends IntegrationTest
     private readonly OrderRepository $orders;
     private readonly EstimateRepository $estimates;
     private readonly OpeningHoursRepository $hours;
+    private readonly RevenueRepository $revenue;
 
     public function __construct()
     {
@@ -29,6 +32,7 @@ final class PanelTest extends IntegrationTest
         $this->orders = new OrderRepository($this->pdo);
         $this->estimates = new EstimateRepository($this->pdo);
         $this->hours = new OpeningHoursRepository($this->pdo);
+        $this->revenue = new RevenueRepository($this->pdo);
     }
 
     public function run(): void
@@ -37,7 +41,7 @@ final class PanelTest extends IntegrationTest
         $this->checkCalendar();
         $this->inTransaction($this->checkEstimates(...));
         $this->inTransaction($this->checkEmptyPanel(...));
-        echo "OK: zlecenia, klienci, kosztorysy, kalendarz i puste widoki.\n";
+        echo "OK: zlecenia, klienci, kosztorysy, kalendarz, przychody i puste widoki.\n";
     }
 
     private function checkDemo(): void
@@ -74,6 +78,10 @@ final class PanelTest extends IntegrationTest
         $next = WorkshopCalendar::forDate($date->modify('+1 day'), $hours);
         $this->check($next->getDay()->format('Y-m-d') === '2027-01-18', 'Niedziela.');
         $this->check($next->timeMarker($date) === null, 'Znacznik czasu poza dniem pracy.');
+
+        $months = $this->revenue->findLastTwelveMonths($date->modify('-1 day'));
+        $this->check(count($months) === 12 && $months[0]->getMonth()->format('Y-m') === '2026-02'
+            && $months[11]->getMonth()->format('Y-m') === '2027-01', 'Błędny okres przychodów.');
     }
 
     private function checkEstimates(): void
@@ -99,11 +107,13 @@ final class PanelTest extends IntegrationTest
         $this->pdo->exec('CREATE TEMP VIEW orders AS SELECT * FROM public.orders WHERE false');
         $this->pdo->exec('CREATE TEMP VIEW cars AS SELECT * FROM public.cars WHERE false');
         $this->pdo->exec('CREATE TEMP VIEW opening_hours AS SELECT * FROM public.opening_hours WHERE false');
+        $this->pdo->exec('CREATE TEMP VIEW v_monthly_revenue AS SELECT * FROM public.v_monthly_revenue WHERE false');
 
         $clients = new ClientController(new UserRepository($this->pdo), new CarRepository($this->pdo), $this->orders);
         $estimates = new EstimateController($this->orders, $this->estimates);
         $orders = new OrderController($this->orders);
         $board = new WorkshopController(new StationRepository($this->pdo), $this->hours, $this->orders, $this->estimates);
+        $revenue = new RevenueController($this->revenue);
         $client = $this->render(fn () => $clients->show(1));
         $this->check(str_contains($client, 'Brak przypisanych aut') && str_contains($client, 'Brak wizyt'),
             'Klient bez samochodów i historii.');
@@ -112,6 +122,8 @@ final class PanelTest extends IntegrationTest
         $this->check(str_contains($this->render($estimates->index(...)), 'Brak kosztorysów'), 'Pusta lista kosztorysów.');
         $this->check(str_contains($this->render($orders->index(...)), 'Nie ma teraz zleceń'), 'Pusta lista zleceń.');
         $this->check(str_contains($this->render($board->board(...)), 'Brak harmonogramu'), 'Brak godzin otwarcia.');
+        $this->check(substr_count($this->render($revenue->index(...)), 'class="revenue-summary__row"') === 12,
+            'Brak miesięcy z zerowym przychodem.');
     }
 
     private function render(callable $action): string
