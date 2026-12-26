@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Controller\SecurityController;
 use App\DatabaseException;
 use App\Model\Identity;
 use App\Service\AccessDenied;
@@ -49,11 +50,68 @@ final class AuthTest extends IntegrationTest
             $this->expectDenial(fn () => $session->verifyCsrfToken($invalid), 403);
         }
 
+        $this->checkForms($session);
         $client = $this->checkSignIn($session);
         $this->checkRoles($client, $session);
         $this->checkRevocation($client, $session, $offline);
         $session->logout();
         $this->check(session_status() === PHP_SESSION_NONE, 'Sesja nadal aktywna.');
+    }
+
+    private function checkForms(SessionService $session): void
+    {
+        $auth = new AuthService(fn () => $this->users, $session);
+        $controller = new SecurityController($auth, $session);
+        $session->markRegistration();
+        $this->check($session->consumeRegistration() && !$session->consumeRegistration(),
+            'Informacja po rejestracji powinna pojawić się tylko raz.');
+
+        $password = bin2hex(random_bytes(12));
+        $original = $_POST;
+        try {
+            $_POST = [];
+            foreach (['storeRegistration', 'authenticate', 'logout'] as $action) {
+                $this->expectDenial(fn () => $controller->{$action}(), 403);
+            }
+            $_POST = [
+                'csrfToken' => $session->csrfToken(),
+                'name' => '<Jan>',
+                'email' => ['test@example.com'],
+                'phone' => '123',
+                'password' => $password,
+                'password_repeat' => $password,
+            ];
+            $html = $this->renderForm($controller->storeRegistration(...), 422);
+            $this->check(str_contains($html, 'value="&lt;Jan&gt;"') && !str_contains($html, $password)
+                && str_contains($html, 'aria-describedby="register-email-error"')
+                && str_contains($html, 'aria-invalid="true"'), 'Błąd prezentacji danych rejestracji.');
+
+            $this->renderForm($controller->authenticate(...), 422);
+            foreach (['anna.kowalska@example.com', 'unknown@example.com'] as $email) {
+                $_POST['email'] = $email;
+                $html = $this->renderForm($controller->authenticate(...), 401);
+                $this->check(str_contains($html, 'Nieprawidłowy e-mail lub hasło')
+                    && !str_contains($html, $password) && $session->userId() === null, 'Błąd odmowy logowania.');
+            }
+        } finally {
+            $_POST = $original;
+            http_response_code(200);
+        }
+    }
+
+    private function renderForm(callable $action, int $status): string
+    {
+        ob_start();
+        try {
+            $action();
+            $html = ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+        $this->check(http_response_code() === $status && str_contains($html, 'role="alert"'),
+            'Brak komunikatu lub niewłaściwy status formularza.');
+
+        return $html;
     }
 
     private function checkSignIn(SessionService $session): Identity
