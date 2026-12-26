@@ -14,6 +14,7 @@ use App\Controller\VisitController;
 use App\Controller\WorkshopController;
 use App\Database;
 use App\DatabaseException;
+use App\Model\Identity;
 use App\Repository\CarRepository;
 use App\Repository\EstimateRepository;
 use App\Repository\OpeningHoursRepository;
@@ -23,39 +24,56 @@ use App\Repository\ServiceRepository;
 use App\Repository\StationRepository;
 use App\Repository\UserRepository;
 use App\Routing;
+use App\Service\AccessDenied;
+use App\Service\AuthService;
+use App\Service\AuthorizationService;
+use App\Service\SessionService;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
-// Połączenie powstaje dopiero po dopasowaniu trasy korzystającej z bazy.
+$session = new SessionService(($_SERVER['HTTPS'] ?? '') === 'on');
+// Tożsamość i dane strony korzystają z jednego połączenia, otwieranego na żądanie.
+$database = static function (): PDO {
+    static $pdo;
+    return $pdo ??= (new Database())->connect();
+};
+$auth = new AuthService(static fn () => new UserRepository($database()), $session);
+
+$authorization = new AuthorizationService();
+$access = static fn (string $area): Identity => $authorization->requireAccess($auth->currentUser(), $area);
+$clientToken = static function () use ($access, $session): string {
+    $access('client');
+
+    return $session->csrfToken();
+};
+
 $routing = new Routing([
+    SecurityController::class => static fn () => new SecurityController($auth, $session),
     DefaultController::class => static fn () => new DefaultController(
-        new ServiceRepository((new Database())->connect()),
+        new ServiceRepository($database()), $auth->currentUser(), $session->csrfToken(),
     ),
+    VisitController::class => static fn () => new VisitController($clientToken()),
+    ReservationController::class => static fn () => new ReservationController($clientToken()),
     OrderController::class => static fn () => new OrderController(
-        new OrderRepository((new Database())->connect()),
+        $access('panel'), $session->csrfToken(),
+        new OrderRepository($database()),
     ),
-    ClientController::class => static function (): ClientController {
-        $pdo = (new Database())->connect();
-
-        return new ClientController(new UserRepository($pdo), new CarRepository($pdo), new OrderRepository($pdo));
-    },
-    EstimateController::class => static function (): EstimateController {
-        $pdo = (new Database())->connect();
-
-        return new EstimateController(new OrderRepository($pdo), new EstimateRepository($pdo));
-    },
-    WorkshopController::class => static function (): WorkshopController {
-        $pdo = (new Database())->connect();
-
-        return new WorkshopController(
-            new StationRepository($pdo),
-            new OpeningHoursRepository($pdo),
-            new OrderRepository($pdo),
-            new EstimateRepository($pdo),
-        );
-    },
+    ClientController::class => static fn () => new ClientController(
+        $access('panel'), $session->csrfToken(),
+        new UserRepository($database()), new CarRepository($database()), new OrderRepository($database()),
+    ),
+    EstimateController::class => static fn () => new EstimateController(
+        $access('panel'), $session->csrfToken(),
+        new OrderRepository($database()), new EstimateRepository($database()),
+    ),
+    WorkshopController::class => static fn () => new WorkshopController(
+        $access('panel'), $session->csrfToken(),
+        new StationRepository($database()), new OpeningHoursRepository($database()),
+        new OrderRepository($database()), new EstimateRepository($database()),
+    ),
     RevenueController::class => static fn () => new RevenueController(
-        new RevenueRepository((new Database())->connect()),
+        $access('revenue'), $session->csrfToken(),
+        new RevenueRepository($database()),
     ),
 ]);
 
@@ -63,6 +81,9 @@ $routing->get('/reservation', ReservationController::class, 'index');
 $routing->get('/reservation/{id}', ReservationController::class, 'show');
 $routing->get('/login', SecurityController::class, 'login');
 $routing->get('/register', SecurityController::class, 'register');
+$routing->post('/register', SecurityController::class, 'storeRegistration');
+$routing->post('/login', SecurityController::class, 'authenticate');
+$routing->post('/logout', SecurityController::class, 'logout');
 $routing->get('/visits', VisitController::class, 'index');
 $routing->get('/board', WorkshopController::class, 'board');
 $routing->get('/orders', OrderController::class, 'index');
@@ -82,7 +103,12 @@ try {
     if (!$routeFound) {
         (new ErrorController())->notFound();
     }
+} catch (AccessDenied $exception) {
+    (new ErrorController())->denied(
+        $exception->getCode(),
+        $session->userId() === null ? null : $session->csrfToken(),
+    );
 } catch (DatabaseException $exception) {
-    error_log($exception->getMessage() . ' ' . $exception->getPrevious()?->getMessage());
+    error_log($exception->getMessage());
     (new ErrorController())->unavailable();
 }

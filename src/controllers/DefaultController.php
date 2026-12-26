@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Identity;
 use App\Model\Service;
 use App\Repository\ServiceRepository;
+use App\Service\AuthorizationService;
 
 final class DefaultController extends AppController
 {
@@ -27,8 +29,11 @@ final class DefaultController extends AppController
 
     private const FEATURED_LIMIT = 5;
 
-    public function __construct(private readonly ServiceRepository $serviceRepository)
-    {
+    public function __construct(
+        private readonly ServiceRepository $serviceRepository,
+        private readonly ?Identity $identity,
+        private readonly string $csrfToken,
+    ) {
     }
 
     public function index(): void
@@ -37,7 +42,12 @@ final class DefaultController extends AppController
         $services = $this->serviceRepository->findFeatured(self::FEATURED_LIMIT);
         $serviceCount = $this->serviceRepository->countAll();
 
+        $staff = $this->identity !== null && AuthorizationService::canViewPanel($this->identity);
         $this->render('home', [
+            'staff' => $staff,
+            'logoutToken' => $this->identity === null ? null : $this->csrfToken,
+            'reservationUrl' => $staff ? '/board' : ($this->identity === null ? '/login' : '/reservation'),
+            'statusUrl' => $staff ? '/orders' : ($this->identity === null ? '/login' : '/visits'),
             'pageTitle' => 'MotoService Hub',
             'photoColumns' => $this->photoColumns(),
             'photoStrip' => $this->photoStrip(),

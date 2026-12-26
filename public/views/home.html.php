@@ -28,13 +28,17 @@
                             </div>
                             <h1 class="hero__title">Serwis aut z rezerwacją online</h1>
                             <p class="hero__lead">Wybierz usługę i wolną godzinę, dodaj zdjęcie usterki, a postęp naprawy śledź tutaj.</p>
-                            <a class="button hero__action" href="/reservation">Zarezerwuj termin</a>
+                            <a class="button hero__action" href="<?= htmlspecialchars($reservationUrl, ENT_QUOTES, 'UTF-8') ?>"><?= $staff ? 'Panel warsztatu' : 'Zarezerwuj termin' ?></a>
                             <nav class="hero__nav" aria-label="Główna">
                                 <ul>
                                     <li><a href="#uslugi">Usługi i ceny</a></li>
                                     <li><a href="#status">Status naprawy</a></li>
                                     <li><a href="#dojazd">Dojazd</a></li>
-                                    <li><a href="/login">Zaloguj się</a></li>
+                                    <?php if ($logoutToken !== null): ?>
+                                        <li><?php require __DIR__ . '/partials/logout-form.html.php'; ?></li>
+                                    <?php else: ?>
+                                        <li><a href="/login">Zaloguj się</a></li>
+                                    <?php endif; ?>
                                 </ul>
                             </nav>
                         </div>
@@ -93,7 +97,7 @@
                                     <?php $time = htmlspecialchars($slot['start'] . '–' . $slot['end'], ENT_QUOTES, 'UTF-8'); ?>
                                     <td class="slot slot--<?= htmlspecialchars($slot['status'], ENT_QUOTES, 'UTF-8') ?>"<?= $slot['hours'] > 1 ? ' colspan="' . (int) $slot['hours'] . '"' : '' ?>>
                                         <?php if ($slot['status'] === 'free'): ?>
-                                            <a href="/reservation"><span class="slot__time"><?= htmlspecialchars($slot['start'], ENT_QUOTES, 'UTF-8') ?></span> wolne</a>
+                                            <a href="<?= htmlspecialchars($reservationUrl, ENT_QUOTES, 'UTF-8') ?>"><span class="slot__time"><?= htmlspecialchars($slot['start'], ENT_QUOTES, 'UTF-8') ?></span> wolne</a>
                                         <?php elseif ($slot['status'] === 'selected'): ?>
                                             <strong><?= $time ?></strong> <small>wybrane przez Ciebie</small>
                                         <?php else: ?>
@@ -182,7 +186,7 @@
                                 <p class="service__text"><?= htmlspecialchars($card['service']->getDescription(), ENT_QUOTES, 'UTF-8') ?></p>
                                 <p class="service__details">
                                     <?= htmlspecialchars($card['details'], ENT_QUOTES, 'UTF-8') ?>
-                                    <a class="service__link" href="/reservation">Zarezerwuj</a>
+                                    <a class="service__link" href="<?= htmlspecialchars($reservationUrl, ENT_QUOTES, 'UTF-8') ?>"><?= $staff ? 'Tablica' : 'Zarezerwuj' ?></a>
                                 </p>
                             </div>
                         </details>
@@ -232,15 +236,10 @@
                 <?php endforeach; ?>
             </div>
             <h2 class="status-check__title" id="status-heading">Sprawdź status naprawy</h2>
-            <form class="status-check__form" action="/visits" method="get">
-                <label class="visually-hidden" for="reservation-number">Numer rezerwacji</label>
-                <input class="status-check__input" id="reservation-number" type="text" name="reservationNumber" placeholder="Numer rezerwacji, np. MS-2481" autocomplete="off">
-                <label class="visually-hidden" for="registration-number">Numer rejestracyjny</label>
-                <input class="status-check__input" id="registration-number" type="text" name="registrationNumber" placeholder="Numer rejestracyjny" autocomplete="off">
-                <button class="status-check__submit" type="submit">Sprawdź status</button>
-            </form>
+            <a class="status-check__link" href="<?= htmlspecialchars($statusUrl, ENT_QUOTES, 'UTF-8') ?>">
+                <?= $staff ? 'Zlecenia warsztatu' : ($logoutToken === null ? 'Zaloguj się' : 'Moje wizyty') ?>
+            </a>
             <div class="status-check__notes">
-                <p>Numer znajdziesz w e-mailu z potwierdzeniem.</p>
                 <p>ul. Józefa Dietla 12, Kraków · Pn–Pt 7–18, Sob 8–14 · 12 345 67 89</p>
             </div>
         </section>
@@ -263,8 +262,8 @@
                 <h2 class="footer-links__title" id="footer-reservation">Rezerwacja</h2>
                 <ul class="footer-links__list">
                     <li><a href="#tablica">Tablica stanowisk</a></li>
-                    <li><a href="/reservation">Nowa rezerwacja</a></li>
-                    <li><a href="/visits">Moje wizyty</a></li>
+                    <li><a href="<?= htmlspecialchars($reservationUrl, ENT_QUOTES, 'UTF-8') ?>"><?= $staff ? 'Panel warsztatu' : 'Nowa rezerwacja' ?></a></li>
+                    <li><a href="<?= htmlspecialchars($statusUrl, ENT_QUOTES, 'UTF-8') ?>"><?= $staff ? 'Zlecenia' : 'Moje wizyty' ?></a></li>
                 </ul>
             </section>
             <section class="footer-links" aria-labelledby="footer-workshop">
@@ -296,7 +295,7 @@
             <p>© 2026 MotoService Hub</p>
             <p>Zdjęcia: Shixart1985 (CC BY 2.0), Fortepan / Lissák Tivadar (CC BY-SA 3.0), Igor123121 (CC BY 4.0), via Wikimedia Commons</p>
         </div>
-        <a class="button home-footer__action" href="/reservation">Zarezerwuj termin</a>
+        <a class="button home-footer__action" href="<?= htmlspecialchars($reservationUrl, ENT_QUOTES, 'UTF-8') ?>"><?= $staff ? 'Panel warsztatu' : 'Zarezerwuj termin' ?></a>
     </footer>
 </body>
 </html>

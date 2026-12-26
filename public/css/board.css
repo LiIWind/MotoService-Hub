@@ -231,7 +231,6 @@
     }
 
     /* Od tabletu panel zlecenia stoi obok tabeli, więc arkusze z telefonu się nie otwierają */
-    .orders__filter--phone,
     .board .panel-list,
     .order-sheet {
         display: none;

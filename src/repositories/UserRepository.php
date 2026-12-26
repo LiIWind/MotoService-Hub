@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\DatabaseException;
+use App\Model\Identity;
+use App\Model\LoginCredentials;
 use App\Model\User;
 use PDO;
 use PDOException;
@@ -15,6 +17,59 @@ final class UserRepository
 
     public function __construct(private readonly PDO $pdo)
     {
+    }
+
+    public function findCredentialsByEmail(string $email): ?LoginCredentials
+    {
+        try {
+            $statement = $this->pdo->prepare('
+                SELECT id, name, role, password_hash FROM users
+                WHERE LOWER(email) = LOWER(:email) AND password_hash IS NOT NULL
+            ');
+            $statement->execute(['email' => $email]);
+            $row = $statement->fetch(PDO::FETCH_ASSOC);
+
+            return $row === false ? null : new LoginCredentials($this->mapRowToIdentity($row), $row['password_hash']);
+        } catch (PDOException $exception) {
+            throw new DatabaseException('Nie udało się odczytać konta.', previous: $exception);
+        }
+    }
+
+    public function findIdentityById(int $id): ?Identity
+    {
+        try {
+            $statement = $this->pdo->prepare('
+                SELECT id, name, role FROM users WHERE id = :id AND password_hash IS NOT NULL
+            ');
+            $statement->execute(['id' => $id]);
+            $row = $statement->fetch(PDO::FETCH_ASSOC);
+
+            return $row === false ? null : $this->mapRowToIdentity($row);
+        } catch (PDOException $exception) {
+            throw new DatabaseException('Nie udało się odczytać tożsamości.', previous: $exception);
+        }
+    }
+
+    public function createClient(string $name, string $email, string $phone, string $hash): ?int
+    {
+        try {
+            $statement = $this->pdo->prepare(<<<'SQL'
+                INSERT INTO users (name, email, phone, password_hash, role)
+                VALUES (:name, :email, :phone, :hash, 'client')
+                ON CONFLICT (LOWER(email)) DO NOTHING RETURNING id
+                SQL);
+            $statement->execute(compact('name', 'email', 'phone', 'hash'));
+            $id = $statement->fetchColumn();
+
+            return $id === false ? null : (int) $id;
+        } catch (PDOException $exception) {
+            throw new DatabaseException('Nie udało się zapisać klienta.', previous: $exception);
+        }
+    }
+
+    private function mapRowToIdentity(array $row): Identity
+    {
+        return new Identity((int) $row['id'], $row['name'], $row['role']);
     }
 
     /** @return list<User> */

@@ -7,6 +7,7 @@ use App\Controller\EstimateController;
 use App\Controller\OrderController;
 use App\Controller\RevenueController;
 use App\Controller\WorkshopController;
+use App\Model\Identity;
 use App\Model\Order;
 use App\Repository\CarRepository;
 use App\Repository\EstimateRepository;
@@ -21,6 +22,7 @@ require __DIR__ . '/IntegrationTest.php';
 
 final class PanelTest extends IntegrationTest
 {
+    private readonly Identity $mechanic;
     private readonly OrderRepository $orders;
     private readonly EstimateRepository $estimates;
     private readonly OpeningHoursRepository $hours;
@@ -29,6 +31,7 @@ final class PanelTest extends IntegrationTest
     public function __construct()
     {
         parent::__construct();
+        $this->mechanic = new Identity(14, 'Marek Nowak', 'mechanic');
         $this->orders = new OrderRepository($this->pdo);
         $this->estimates = new EstimateRepository($this->pdo);
         $this->hours = new OpeningHoursRepository($this->pdo);
@@ -39,6 +42,7 @@ final class PanelTest extends IntegrationTest
     {
         $this->checkDemo();
         $this->checkCalendar();
+        $this->inTransaction($this->checkMine(...));
         $this->inTransaction($this->checkEstimates(...));
         $this->inTransaction($this->checkEmptyPanel(...));
         echo "OK: zlecenia, klienci, kosztorysy, kalendarz, przychody i puste widoki.\n";
@@ -65,6 +69,41 @@ final class PanelTest extends IntegrationTest
             && $visit->getEndsAt()->format('H:i') === '11:00', 'Błędny termin MS-2481.');
         $this->check(count($this->orders->findPhotos(2481)) === 2, 'Brak zdjęć MS-2481.');
         $this->check($this->orders->findLastStatusChange(2481)?->format('H:i') === '10:25', 'Błędna historia statusu.');
+    }
+
+    private function boardFor(Identity $user): WorkshopController
+    {
+        return new WorkshopController(
+            $user, 'test', new StationRepository($this->pdo), $this->hours, $this->orders, $this->estimates,
+        );
+    }
+
+    private function checkMine(): void
+    {
+        $day = $this->orders->findById(2481)->getStartsAt();
+        $query = $_GET;
+        try {
+            $_GET = ['date' => $day->format('Y-m-d'), 'mine' => '1'];
+            $this->pdo->exec("UPDATE users SET name = 'Marek Nowak' WHERE id = 15");
+            $other = new Identity(15, 'Marek Nowak', 'mechanic');
+            $admin = new Identity(16, 'Łukasz <Test>', 'admin');
+            $first = $this->render($this->boardFor($this->mechanic)->board(...));
+            $second = $this->render($this->boardFor($other)->board(...));
+            $this->check(str_contains($first, 'id="zlecenie-2481"') && !str_contains($second, 'MS-2481'),
+                'Filtr Moje nie rozróżnia mechaników o tej samej nazwie.');
+            $this->check(!str_contains($first, 'href="/revenue') && str_contains($first, 'mine=1'),
+                'Błędna nawigacja mechanika.');
+
+            $this->pdo->exec('UPDATE orders SET mechanic_id = NULL WHERE id = 2481');
+            $unassigned = $this->render($this->boardFor($this->mechanic)->board(...));
+            $this->check(!str_contains($unassigned, 'MS-2481'), 'Moje zawiera nieprzypisane zlecenie.');
+            $all = $this->render($this->boardFor($admin)->board(...));
+            $this->check(str_contains($all, 'id="zlecenie-2481"') && !str_contains($all, 'mine=1')
+                && substr_count($all, 'href="/revenue"') === 2 && substr_count($all, 'href="/revenue#cron"') === 2
+                && substr_count($all, 'Łukasz &lt;Test&gt;') === 2, 'Nieprawidłowa tablica administratora.');
+        } finally {
+            $_GET = $query;
+        }
     }
 
     private function checkCalendar(): void
@@ -95,7 +134,7 @@ final class PanelTest extends IntegrationTest
         $this->check(count($this->estimates->findByOrderId(2481)->getItems()) === 3, 'Błędne pozycje MS-2481.');
         $this->pdo->exec("INSERT INTO estimate_items (order_id, position, label, amount, decision)
                           VALUES (2481, 4, '<test>', 26000, 'declined')");
-        $controller = new EstimateController($this->orders, $this->estimates);
+        $controller = new EstimateController($this->mechanic, 'test', $this->orders, $this->estimates);
         $html = $this->render(fn () => $controller->show(2481));
         $this->check(str_contains($html, '&lt;test&gt;, klient odmówił'), 'Kodowanie lub decyzja klienta.');
         $this->check(str_contains($html, "910,00\u{00A0}zł"), 'Odrzucona pozycja zmieniła kwotę po zgodzie.');
@@ -109,11 +148,13 @@ final class PanelTest extends IntegrationTest
         $this->pdo->exec('CREATE TEMP VIEW opening_hours AS SELECT * FROM public.opening_hours WHERE false');
         $this->pdo->exec('CREATE TEMP VIEW v_monthly_revenue AS SELECT * FROM public.v_monthly_revenue WHERE false');
 
-        $clients = new ClientController(new UserRepository($this->pdo), new CarRepository($this->pdo), $this->orders);
-        $estimates = new EstimateController($this->orders, $this->estimates);
-        $orders = new OrderController($this->orders);
-        $board = new WorkshopController(new StationRepository($this->pdo), $this->hours, $this->orders, $this->estimates);
-        $revenue = new RevenueController($this->revenue);
+        $clients = new ClientController(
+            $this->mechanic, 'test', new UserRepository($this->pdo), new CarRepository($this->pdo), $this->orders,
+        );
+        $estimates = new EstimateController($this->mechanic, 'test', $this->orders, $this->estimates);
+        $orders = new OrderController($this->mechanic, 'test', $this->orders);
+        $board = $this->boardFor($this->mechanic);
+        $revenue = new RevenueController(new Identity(16, 'Eva Adamczyk', 'admin'), 'test', $this->revenue);
         $client = $this->render(fn () => $clients->show(1));
         $this->check(str_contains($client, 'Brak przypisanych aut') && str_contains($client, 'Brak wizyt'),
             'Klient bez samochodów i historii.');

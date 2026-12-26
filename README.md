@@ -1,10 +1,10 @@
 # MotoService Hub
 
-Aplikacja webowa warsztatu samochodowego: klient rezerwuje wizytę i śledzi naprawę, a warsztat prowadzi zlecenia, kosztorysy i przychody. Projekt na przedmiot „Projektowanie aplikacji internetowych”, napisany w czystym PHP 8.3 z własnym MVC, PostgreSQL 16 i Docker Compose.
+MotoService Hub udostępnia klientom cennik i konto, a pracownikom warsztatu zlecenia, kosztorysy i przychody. Projekt na przedmiot „Projektowanie aplikacji internetowych”, napisany w czystym PHP 8.3 z własnym MVC, PostgreSQL 16 i Docker Compose.
 
 Cennik i panel warsztatu pobierają dane z PostgreSQL. Publiczna tablica dostępności na stronie głównej, rezerwacje i wizyty klienta nadal pokazują dane przykładowe.
 
-**Uruchamiaj lokalnie z fikcyjnymi danymi.** Panel ma wyłącznie trasy odczytu. Do czasu wdrożenia sesji i ról dostęp do danych nie wymaga logowania. Tożsamość w nagłówku i filtr „Moje” służą do demonstracji.
+**Uruchamiaj lokalnie z fikcyjnymi danymi.** Rejestracja tworzy konto klienta. Panel warsztatu wymaga konta mechanika lub administratora.
 
 ## Uruchomienie
 
@@ -40,9 +40,88 @@ W pgAdminie dodaj serwer z hostem `db`, portem `5432` oraz użytkownikiem i has�
 
 Plik `.env` nie trafia do repozytorium.
 
+## Konta demonstracyjne
+
+Wymagane są uruchomione usługi `db`, `php` i `server` oraz domyślny host `db`. Po aktualizacji istniejącej instalacji wykonaj `docker compose exec php composer dump-autoload` i `docker compose up -d --build --no-deps server`, aby wczytać mapowanie serwisów i konfigurację Nginx.
+
+### Przygotowanie bazy
+
+Na świeżym i na używanym wolumenie przygotuj **raz** oddzielną bazę `motoservice_demo`. Zarezerwuj tę nazwę wyłącznie do pokazu. Jeśli baza demo już zawiera dane z `database/`, pomiń ten krok. Polecenie zatrzymuje się, gdy baza istnieje. Zachowaj wolumen i bazę roboczą.
+
+```bash
+docker compose exec -T db sh -ec 'createdb -U "$POSTGRES_USER" motoservice_demo; for script in /docker-entrypoint-initdb.d/*.sql; do psql -Xq -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d motoservice_demo -f "$script"; done'
+```
+
+### Aktywacja i uruchomienie
+
+W terminalu uruchom [konfigurator kont](scripts/setup-demo-accounts.php). Wpisz osobne, fikcyjne hasło dla każdego wskazanego adresu. Wpisywane znaki są ukryte. Hasło musi mieć co najmniej 8 znaków i maksymalnie 72 bajty. Nie podawaj haseł w argumentach polecenia.
+
+```bash
+docker compose exec -e POSTGRES_DB=motoservice_demo php php scripts/setup-demo-accounts.php
+```
+
+Skrypt działa wyłącznie w CLI. [Repozytorium kont demo](src/repositories/DemoAccountRepository.php) sprawdza nazwę połączonej bazy, ID, e-mail i rolę każdej osoby. Zapisuje w jednej transakcji tylko brakujące hashe. Błąd przerywa operację. Kolejne uruchomienie pomija aktywne konta. Pozostałe karty nie mają hasła. Rejestracja na istniejący adres nie przejmuje karty ani jej aut.
+
+| ID | E-mail | Rola | Po zalogowaniu |
+|---|---|---|---|
+| 1 | anna.kowalska@example.com | Klient | `/visits` |
+| 14 | marek.nowak@example.com | Mechanik | `/board` |
+| 15 | piotr.wisniewski@example.com | Mechanik | `/board` |
+| 16 | eva.adamczyk@example.com | Administrator | `/revenue` |
+
+`exec -e` zmienia środowisko jednego procesu. Aby [aplikacja](http://localhost:8080/login) używała bazy demo, po wylogowaniu odtwórz PHP-FPM i Nginx z [konfiguracją demo](compose.demo.yaml). Przełączenie przerywa bieżące sesje.
+
+```bash
+docker compose -f docker-compose.yaml -f compose.demo.yaml up -d --no-deps --force-recreate php server
+```
+
+Po prezentacji wróć do konfiguracji z `.env`. Obie bazy pozostaną na wolumenie.
+
+```bash
+docker compose up -d --no-deps --force-recreate php server
+```
+
+## Dostęp i przebieg prezentacji
+
+| Widok | Gość | Klient | Mechanik | Administrator |
+|---|---|---|---|---|
+| Strona główna i publiczna tablica | 200 | 200 | 200 | 200 |
+| Wizyty i rezerwacje | 401 | 200 | 403 | 403 |
+| Tablica warsztatu, klienci, zlecenia i kosztorysy | 401 | 403 | 200 | 200 |
+| Przychody | 401 | 403 | 403 | 200 |
+
+1. Otwórz [panel](http://localhost:8080/board) jako gość. Po odpowiedzi 401 [załóż konto](http://localhost:8080/register) na nowy fikcyjny adres i zaloguj się. Zobaczysz przykładowe wizyty. Wejście na `/board` daje teraz 403.
+2. Wyloguj się i zaloguj jako Marek Nowak. Otwórz [MS-2481](http://localhost:8080/estimates/2481), kliknij datę i wybierz **Moje**. Powtórz jako Piotr Wiśniewski. Zlecenie widać na liście Marka. Oś stanowisk pokazuje cały warsztat obu mechanikom.
+3. Otwórz `/revenue` jako mechanik (403), potem jako administrator (200). Przełączając konta, używaj przycisku **Wyloguj się**. Na telefonie znajdziesz go w menu panelu.
+4. Wyloguj się z przychodów, użyj Wstecz i odśwież stronę. Ponowne żądanie chronionych danych zwraca 401.
+
+## Architektura i bezpieczeństwo
+
+Numery odnoszą się do [kryteriów projektu](https://ii.pk.edu.pl/~awidlak/content/39).
+
+| Kryterium | Gdzie sprawdzić |
+|---|---|
+| 3 i 5 · MVC i obiekty | Nginx kieruje żądanie do [punktu wejścia](public/index.php). [Router](src/Routing.php) dobiera akcję po metodzie i ścieżce. Fabryki przekazują kontrolerom obiekty przez konstruktory. Serwisy stosują reguły, repozytoria mapują wiersze z PDO na modele, a kontroler przekazuje dane do widoku. |
+| 20 · Logowanie | [SecurityController](src/controllers/SecurityController.php) odbiera formularz. [AuthService](src/services/AuthService.php) weryfikuje hasło. Błędne dane logowania dają wspólny komunikat i 401. Po sukcesie odpowiedź 303 prowadzi do widoku roli. |
+| 21 i 24 · Sesja i wylogowanie | [SessionService](src/services/SessionService.php) zmienia ID sesji i token przy logowaniu. Cookie ma HttpOnly, SameSite=Lax oraz Secure przy HTTPS. Wylogowanie usuwa sesję i wygasza cookie. Odpowiedzi mają `Cache-Control: no-store`. |
+| 22 i 23 · Uprawnienia i role | [AuthorizationService](src/services/AuthorizationService.php) sprawdza dostęp w fabryce przed pobraniem danych ekranu. Rola pochodzi z bazy przy kolejnym żądaniu. [Nginx](docker/nginx/nginx.conf) blokuje bezpośredni dostęp do szablonów. |
+| 28 · Wspólny kod | [AppController](src/controllers/AppController.php) renderuje widoki, [PanelController](src/controllers/PanelController.php) przygotowuje dane użytkownika i zleceń. Formularze współdzielą [pola i błędy](public/views/partials/auth-fields.html.php) oraz [wylogowanie](public/views/partials/logout-form.html.php). |
+
+### Security Bingo · kryterium 27
+
+| Mechanizm | Wynik i dowód |
+|---|---|
+| Hasła | Sprawdzone. [AuthTest](tests/integration/AuthTest.php) sprawdza hash przez `password_verify()`, odrzucenie złego hasła i kartę bez hasła. |
+| Parametry SQL | Sprawdzone w [UserRepository](src/repositories/UserRepository.php). Odczyt i zapis używają parametrów. Konflikt e-maila nie nadpisuje konta. |
+| Walidacja | Sprawdzone. Tablica zamiast e-maila daje 422, nieprawidłowy identyfikator trasy daje 404. |
+| Kodowanie HTML | Sprawdzone. AuthTest i [PanelTest](tests/integration/PanelTest.php) sprawdzają zamianę znaków specjalnych w formularzu i panelu. |
+| Autoryzacja | Sprawdzone przez bezpośrednie żądania HTTP dla ról z tabeli. Odebranie hasha unieważnia dostęp. |
+| CSRF | Sprawdzone dla trzech tras POST. Brak tokenu, tablica i token z obcej sesji dają 403. |
+| Upload | Do wdrożenia. Formularz rezerwacji nie zapisuje plików. |
+
 ## Jak działa cennik
 
-Po dopasowaniu `GET /` router tworzy `DefaultController` za pomocą funkcji zarejestrowanej w `public/index.php`. Funkcja otwiera połączenie PDO przez `Database` i przekazuje kontrolerowi gotowe `ServiceRepository`. Każda fabryka kontrolera panelu przekazuje jedno połączenie wszystkim potrzebnym repozytoriom. Błąd bazy daje odpowiedź 503, a szczegóły trafiają do logu PHP.
+Po dopasowaniu `GET /` router tworzy `DefaultController` za pomocą funkcji zarejestrowanej w `public/index.php`. Funkcja otwiera połączenie PDO przez `Database` i przekazuje kontrolerowi gotowe `ServiceRepository`. Każda fabryka kontrolera panelu przekazuje jedno połączenie wszystkim potrzebnym repozytoriom. Błąd bazy daje odpowiedź 503, a do logu PHP trafia komunikat bez treści błędu PDO.
 
 Repozytorium pobiera do pięciu wyróżnionych usług w kolejności rosnących identyfikatorów i osobno liczy wszystkie usługi. Mapuje wiersze na obiekty `Service`. Kontroler przygotowuje ceny w złotych, czas w minutach i nazwy stanowisk, a widok `home.html.php` wyświetla karty.
 
@@ -58,11 +137,11 @@ LIMIT 5;
 
 ## Jak sprawdzić panel warsztatu
 
-1. Otwórz [zlecenia oczekujące na klienta](http://localhost:8080/orders?status=waiting). Na danych demo widać MS-2481, samochód KR 4X21B i kwotę 500 zł. Filtr zmienia wiersze, liczniki nadal opisują wszystkie 86 zleceń. [Gotowe do odbioru](http://localhost:8080/orders?status=ready) są cztery auta.
+1. Zaloguj się jako mechanik i otwórz [zlecenia oczekujące na klienta](http://localhost:8080/orders?status=waiting). Na danych demo widać MS-2481, samochód KR 4X21B i kwotę 500 zł. Filtr zmienia wiersze, liczniki nadal opisują wszystkie 86 zleceń. [Gotowe do odbioru](http://localhost:8080/orders?status=ready) są cztery auta.
 2. Na komputerze kliknij nazwisko, aby otworzyć [kartę klientki](http://localhost:8080/clients/1). Historia obejmuje kolejno MS-2481, MS-2257, MS-1862 i MS-1704. Ostatnie zlecenie nie ma kosztorysu. Na telefonie wiersz zlecenia otwiera kosztorys, z którego można przejść do klientki.
 3. W [kosztorysie MS-2481](http://localhost:8080/estimates/2481) dwie uzgodnione pozycje dają 500 zł. Po akceptacji dodatkowych 410 zł suma wyniesie 910 zł. W [MS-2479](http://localhost:8080/estimates/2479) odrzucone 260 zł pozostaje poza sumą 180 zł. [MS-2472](http://localhost:8080/estimates/2472) jest szkicem. Adres `/estimates/1704` zwraca 404.
 4. Kliknij datę w kosztorysie albo godzinę w tabeli zleceń. Na [tablicy mechanika](http://localhost:8080/board) w dniu MS-2481 jest 10 zleceń. Auto zajmuje stanowisko 2 od 9 do 11. Na telefonie dotknij wiersza, żeby otworzyć kartę statusu. Zapis jest wyłączony.
-5. [Przychody](http://localhost:8080/revenue) obejmują 12 miesięcy do bieżącego włącznie. Miesiąc zależy od daty rozpoczęcia wizyty w Warszawie. Liczą się uzgodnione kwoty odebranych zleceń. Miesiące bez danych mają wartości zerowe. Historia CRON jest niedostępna.
+5. Zaloguj się jako administrator. [Przychody](http://localhost:8080/revenue) obejmują 12 miesięcy do bieżącego włącznie. Miesiąc zależy od daty rozpoczęcia wizyty w Warszawie. Liczą się uzgodnione kwoty odebranych zleceń. Miesiące bez danych mają wartości zerowe. Historia CRON jest niedostępna.
 
 Numer MS odpowiada `orders.id`. Listy, historia klienta i tablica korzystają ze wspólnego zapytania w `OrderRepository`. Połączenie `LEFT JOIN v_estimate_totals` zachowuje zlecenia bez kosztorysu i pozwala odróżnić je od kosztorysów o wartości zero. Pozycje pobierane są tylko dla wybranego kosztorysu.
 
@@ -75,7 +154,7 @@ Tablica przyjmuje parametr `/board?date=RRRR-MM-DD`. Domyślnie pokazuje dzisiej
 | [`database/01-schema.sql`](database/01-schema.sql) | tabele, ograniczenia, klucze obce, indeksy |
 | [`database/02-logic.sql`](database/02-logic.sql) | wyzwalacz historii statusów i dwa widoki |
 | [`database/03-seed.sql`](database/03-seed.sql) | dane demo |
-| [`exports/database.sql`](exports/database.sql) | eksport całej bazy |
+| [`exports/database.sql`](exports/database.sql) | schemat i czyste dane demonstracyjne |
 
 ### Diagram ERD
 
@@ -215,7 +294,7 @@ Dane w wolumenie `pg-data` przetrwają `docker compose down`. Baza wczytuje skry
 
 ### Eksport i import
 
-Eksport zapisuje bazę do `exports/database.sql`. Daty w tym pliku zostają z dnia eksportu, więc do pokazu lepiej użyć danych z `database/`.
+Skrypt tworzy tymczasową bazę z plików `database/*.sql`, sprawdza 16 kart bez haseł i zapisuje zrzut do `exports/database.sql`. Po zakończeniu usuwa własną bazę tymczasową. Konta dodane lokalnie pozostają poza eksportem. Daty w tym pliku zostają z dnia eksportu, więc do pokazu lepiej użyć danych z `database/`.
 
 ```bash
 docker compose exec db sh -c 'sh /scripts/export-database.sh'
@@ -228,7 +307,7 @@ docker compose exec db sh -c 'createdb -U $POSTGRES_USER motoservice_import'
 docker compose exec db sh -c 'psql -v ON_ERROR_STOP=1 -U $POSTGRES_USER -d motoservice_import -f /exports/database.sql'
 ```
 
-## Testy integracyjne panelu i usług
+## Testy integracyjne panelu, usług i kont
 
 Po uruchomieniu kontenerów `db` i `php` utwórz **raz** osobną bazę `motoservice_test` z danymi demo. Jeśli już ją przygotowano, przejdź od razu do testu. Polecenie zatrzyma się, jeśli baza istnieje.
 
@@ -236,11 +315,12 @@ Po uruchomieniu kontenerów `db` i `php` utwórz **raz** osobną bazę `motoserv
 docker compose exec -T db sh -ec 'createdb -U "$POSTGRES_USER" motoservice_test; for script in /docker-entrypoint-initdb.d/*.sql; do psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d motoservice_test -f "$script"; done'
 ```
 
-Uruchom oba testy z katalogu projektu. Wymagają niezmienionych danych demo. Zmiana zmiennej `POSTGRES_DB` dotyczy tylko tego procesu.
+Uruchom trzy testy z katalogu projektu. Wymagają niezmienionych danych demo. Zmiana zmiennej `POSTGRES_DB` dotyczy tylko tego procesu.
 
 ```bash
 docker compose exec -T -e POSTGRES_DB=motoservice_test php php tests/integration/PanelTest.php
 docker compose exec -T -e POSTGRES_DB=motoservice_test php php tests/integration/ServiceRepositoryTest.php
+docker compose exec -T -e POSTGRES_DB=motoservice_test php php tests/integration/AuthTest.php
 ```
 
 Oczekiwany wynik każdego uruchomienia
@@ -248,9 +328,12 @@ Oczekiwany wynik każdego uruchomienia
 ```text
 OK: zlecenia, klienci, kosztorysy, kalendarz, przychody i puste widoki.
 OK: CRUD usług, ograniczenia, historia statusów i kolizje terminów.
+OK: konta, rejestracja, logowanie, sesja, CSRF i uprawnienia.
 ```
 
-Oba testy weryfikują nazwę bazy przed zapisem i wycofują transakcje. Kolejne uruchomienia mogą przydzielać inne ID. `PanelTest` sprawdza spójność danych demo, kalendarz, przełom roku, kodowanie danych w HTML, puste listy i kosztorysy z różnymi decyzjami klienta.
+`AuthTest` tworzy dane w transakcjach i sprawdza też zmianę roli, usunięcie konta i odmowę konfiguracji demo w bazie testowej.
+
+Wszystkie trzy testy weryfikują nazwę bazy przed zapisem i wycofują transakcje. Kolejne uruchomienia mogą przydzielać inne ID. `PanelTest` sprawdza spójność danych demo, kalendarz, przełom roku, kodowanie danych w HTML, puste listy i kosztorysy z różnymi decyzjami klienta.
 
 Pierwsza próba w `ServiceRepositoryTest` obejmuje dodanie, odczyt, zmianę ceny i wyróżnienia oraz usunięcie usługi. Sprawdza też odrzucenie ujemnej ceny, zerowego czasu, powtórzonej nazwy i usuwania usługi powiązanej ze zleceniem. Druga próba potwierdza blokadę zajętego stanowiska, zwolnienie terminu po anulowaniu zlecenia i zachowanie historii statusów.
 

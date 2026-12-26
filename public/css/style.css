@@ -752,8 +752,41 @@ html:not([data-theme]) .theme-toggle {
     max-width: 30rem;
 }
 
+.demo-notice,
+.auth__notice,
 .auth__error {
+    grid-column: 1 / -1;
     margin: 0;
+    line-height: var(--leading-text);
+}
+
+.demo-notice,
+.auth__notice {
+    padding: var(--space-md);
+    border-inline-start: var(--border-thick) solid var(--color-ink);
+    background: var(--color-raised);
+}
+
+.field__input[aria-invalid="true"] {
+    border-color: var(--color-negative);
+}
+
+.logout__button {
+    min-height: 2.75rem;
+    padding: 0 var(--space-xs);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.logout__button:hover {
+    text-decoration: underline;
+}
+
+.auth__error {
     color: var(--color-negative);
     font-weight: 600;
 }
@@ -954,6 +987,8 @@ html:not([data-theme]) .theme-toggle {
     position: absolute;
     z-index: 2;
     top: 100%;
+    max-height: calc(100dvh - 4rem);
+    overflow-y: auto;
     right: var(--space-sm);
     left: var(--space-sm);
     padding: var(--space-sm);
@@ -961,6 +996,12 @@ html:not([data-theme]) .theme-toggle {
     border-radius: 0.75rem;
     background: var(--color-panel);
     box-shadow: var(--shadow-dropdown);
+}
+
+.panel-appbar__drop .panel__user {
+    margin-top: var(--space-sm);
+    padding: var(--space-sm) var(--space-xs);
+    border-top: 1px solid var(--color-edge);
 }
 
 .panel-appbar__drop .panel__link {
@@ -1057,6 +1098,7 @@ html:not([data-theme]) .theme-toggle {
 }
 
 .panel__user-name {
+    overflow-wrap: anywhere;
     grid-area: name;
     font-weight: 600;
 }
@@ -1554,6 +1596,7 @@ html:not([data-theme]) .theme-toggle {
         width: 100%;
     }
 
+    .site-header .logout,
     .site-login {
         margin-left: auto;
     }
@@ -1567,6 +1610,7 @@ html:not([data-theme]) .theme-toggle {
     }
 
     /* Obok logo link logowania zepchnąłby telefon do kolejnego wiersza, więc schodzi pod nawigację */
+    .site-header .logout,
     .site-login {
         order: 4;
         margin-left: 0;

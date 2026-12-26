@@ -4,6 +4,7 @@
       "App\\Controller\\": "src/controllers/",
       "App\\Model\\": "src/models/",
       "App\\Repository\\": "src/repositories/",
+      "App\\Service\\": "src/services/",
       "App\\": "src/"
     }
   }

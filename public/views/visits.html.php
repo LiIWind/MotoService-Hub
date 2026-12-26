@@ -1,3 +1,4 @@
+<?php declare(strict_types=1); ?>
 <!doctype html>
 <html lang="pl">
 <head>
@@ -18,11 +19,13 @@
             <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false"><use href="/images/icons.svg#chevron-left"></use></svg>
         </a>
         <p class="visit-appbar__title">Wizyta <?= htmlspecialchars($visitNumber, ENT_QUOTES, 'UTF-8') ?></p>
+        <?php require __DIR__ . '/partials/logout-form.html.php'; ?>
         <?php $themeTogglePlace = 'visit-appbar'; require __DIR__ . '/partials/theme-toggle.html.php'; ?>
     </nav>
 
     <main class="visit">
         <div class="visit__intro">
+            <p class="demo-notice">Wersja demonstracyjna. Te przykładowe wizyty nie są powiązane z Twoim kontem.</p>
             <h1 class="visit__title">
                 <span class="text-wide">Corolla czeka na Twoją decyzję</span>
                 <span class="text-phone">Wymienić tarcze za 410,00&nbsp;zł?</span>
