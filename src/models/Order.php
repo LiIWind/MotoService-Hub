@@ -18,6 +18,7 @@ final class Order
         private readonly string $clientPhone,
         private readonly int $serviceId,
         private readonly string $serviceName,
+        private readonly string $serviceShortName,
         private readonly int $stationId,
         private readonly int $stationNumber,
         private readonly ?int $mechanicId,
@@ -25,6 +26,7 @@ final class Order
         private readonly DateTimeImmutable $startsAt,
         private readonly DateTimeImmutable $endsAt,
         private readonly string $status,
+        private readonly string $issue,
         private readonly ?string $estimateState,
         private readonly ?int $totalInGrosze,
         private readonly ?int $pendingInGrosze,
@@ -83,6 +85,11 @@ final class Order
         return $this->serviceName;
     }
 
+    public function getServiceShortName(): string
+    {
+        return $this->serviceShortName;
+    }
+
     public function getStationId(): int
     {
         return $this->stationId;
@@ -116,6 +123,11 @@ final class Order
     public function getStatus(): string
     {
         return $this->status;
+    }
+
+    public function getIssue(): string
+    {
+        return $this->issue;
     }
 
     public function getEstimateState(): ?string
