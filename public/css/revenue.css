@@ -5,6 +5,7 @@
 
 .revenue {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2xl);
 }
 
@@ -36,11 +37,6 @@
     font-size: var(--text-caption);
 }
 
-/* Nazwa widoku bazy tym samym krojem co reszta wiersza, jak w prototypie */
-.revenue__source code {
-    font: inherit;
-}
-
 .revenue__subtitle {
     margin: 0;
     font-size: 1rem;
@@ -69,6 +65,7 @@
 .revenue-kpi__value {
     order: -1;
     margin: 0;
+    overflow-wrap: anywhere;
     font-size: var(--text-heading);
     letter-spacing: var(--tracking-title);
 }
@@ -98,13 +95,13 @@
 
 .revenue-chart__figure {
     --plot-height: 10rem;
-    --axis-width: 2.75rem;
+    --axis-width: 4rem;
 
     display: grid;
     grid-template-columns: var(--axis-width) minmax(0, 1fr);
     row-gap: var(--space-3xl);
     margin: 0;
-    padding-top: 0.5rem;
+    padding-top: 1.5rem;
 }
 
 /* Jeden wiersz o wysokości obszaru słupków; najwyższa podziałka wystaje ponad niego, zamiast go rozciągać */
@@ -155,6 +152,7 @@
 /* Nazwa miesiąca wyrównana do lewej krawędzi słupka, jak w prototypie */
 .revenue-chart__month {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: var(--plot-height) auto;
     row-gap: 0.625rem;
     justify-items: start;
@@ -162,9 +160,8 @@
 
 /* Słupek rośnie od linii zera, zaokrąglony tylko koniec z wartością; na szerokim ekranie nie szerszy niż 40 px */
 .revenue-chart__bar {
-    display: flex;
+    grid-area: 1 / 1;
     align-self: end;
-    justify-content: center;
     width: min(100%, 2.5rem);
     min-width: 0;
     height: calc(var(--value) * 100%);
@@ -180,22 +177,15 @@
     background: var(--color-accent-text);
 }
 
-/* Kwota bieżącego miesiąca tuż nad słupkiem (przesunięta o własną wysokość i 3 px) */
+/* Kwota nad siatką pozostaje czytelna także przy wyższych sąsiednich słupkach. */
 .revenue-chart__value {
-    align-self: flex-start;
-    color: var(--color-ink);
+    grid-area: 1 / 1;
+    place-self: start end;
+    color: var(--color-accent-text);
     font-size: 0.75rem;
     font-weight: 600;
     white-space: nowrap;
     transform: translateY(calc(-100% - 3px));
-}
-
-.revenue-chart__dash {
-    align-self: end;
-    margin: 0 0 var(--space-xs) var(--space-sm);
-    color: var(--color-muted);
-    font-size: var(--text-caption);
-    line-height: 1;
 }
 
 .revenue-chart__label {
@@ -219,58 +209,16 @@
     font-size: var(--text-caption);
 }
 
-/* Zadania CRON: nazwa i stan w jednym wierszu, reszta pod spodem */
-
 .cron {
     display: grid;
     align-content: start;
 }
 
-.cron-job {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.25rem var(--space-md);
-    padding-block: 0.875rem;
-    border-bottom: 1px solid var(--color-rule);
-}
-
-.cron-job__name {
-    margin: 0;
-    font-size: 0.875rem;
-    font-weight: 600;
-}
-
-.cron-job__state {
-    gap: var(--space-xs);
-    margin: 0;
-    color: var(--color-muted);
-    font-size: 0.75rem;
-    font-weight: 400;
-}
-
-.cron-job__schedule,
-.cron-job__last,
-.cron-job__next {
-    grid-column: 1 / -1;
-    margin: 0;
-}
-
-.cron-job__schedule,
-.cron-job__next,
-.cron__total {
-    color: var(--color-muted);
-    font-size: var(--text-caption);
-}
-
-.cron-job__last {
-    font-size: 0.875rem;
-    line-height: var(--leading-text);
-}
-
-.cron__total {
+.cron__notice {
     margin: 0;
     padding-top: 0.875rem;
+    color: var(--color-muted);
+    font-size: var(--text-caption);
 }
 
 /* Zestawienie miesięczne: na wąskim ekranie tabela przewija się we własnym regionie, nie cała strona */
@@ -365,7 +313,6 @@
 
     .revenue-chart__figure {
         --plot-height: 13.75rem;
-        --axis-width: 3.5rem;
     }
 
     .revenue-chart__bars {

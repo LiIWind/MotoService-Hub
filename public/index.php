@@ -8,6 +8,7 @@ use App\Controller\ErrorController;
 use App\Controller\EstimateController;
 use App\Controller\OrderController;
 use App\Controller\ReservationController;
+use App\Controller\RevenueController;
 use App\Controller\SecurityController;
 use App\Controller\VisitController;
 use App\Controller\WorkshopController;
@@ -17,6 +18,7 @@ use App\Repository\CarRepository;
 use App\Repository\EstimateRepository;
 use App\Repository\OpeningHoursRepository;
 use App\Repository\OrderRepository;
+use App\Repository\RevenueRepository;
 use App\Repository\ServiceRepository;
 use App\Repository\StationRepository;
 use App\Repository\UserRepository;
@@ -52,6 +54,9 @@ $routing = new Routing([
             new EstimateRepository($pdo),
         );
     },
+    RevenueController::class => static fn () => new RevenueController(
+        new RevenueRepository((new Database())->connect()),
+    ),
 ]);
 
 $routing->get('/reservation', ReservationController::class, 'index');
@@ -65,7 +70,7 @@ $routing->get('/clients', ClientController::class, 'index');
 $routing->get('/clients/{id}', ClientController::class, 'show');
 $routing->get('/estimates', EstimateController::class, 'index');
 $routing->get('/estimates/{id}', EstimateController::class, 'show');
-$routing->get('/revenue', WorkshopController::class, 'revenue');
+$routing->get('/revenue', RevenueController::class, 'index');
 $routing->get('/', DefaultController::class, 'index');
 
 try {
