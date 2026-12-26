@@ -49,7 +49,7 @@ final class AuthService
         if (strlen($phone) > 20 || !preg_match('/\A(?=.*[0-9])\+?[0-9() .-]+\z/', $phone)) {
             $errors['phone'] = 'Podaj numer telefonu do 20 znaków.';
         }
-        if (!$this->validPassword($password) || mb_strlen($password) < 8) {
+        if (!self::validNewPassword($password)) {
             $errors['password'] = 'Hasło musi mieć co najmniej 8 znaków i maksymalnie 72 bajty bez znaku NUL.';
         }
         if ($repeat === '' || $password !== $repeat) {
@@ -71,7 +71,7 @@ final class AuthService
         if (!$this->validEmail(trim($email, " \t\r\n"))) {
             $errors['email'] = 'Podaj poprawny adres e-mail.';
         }
-        if (!$this->validPassword($password)) {
+        if (!self::validPassword($password)) {
             $errors['password'] = 'Podaj hasło do 72 bajtów bez znaku NUL.';
         }
 
@@ -105,7 +105,12 @@ final class AuthService
         return strlen($email) <= 255 && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
     }
 
-    private function validPassword(string $password): bool
+    public static function validNewPassword(string $password): bool
+    {
+        return self::validPassword($password) && mb_strlen($password) >= 8;
+    }
+
+    private static function validPassword(string $password): bool
     {
         return $password !== '' && strlen($password) <= 72 && !str_contains($password, "\0")
             && mb_check_encoding($password, 'UTF-8');

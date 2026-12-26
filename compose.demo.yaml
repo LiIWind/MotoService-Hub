@@ -1,0 +1,4 @@
+services:
+  php:
+    environment:
+      POSTGRES_DB: motoservice_demo

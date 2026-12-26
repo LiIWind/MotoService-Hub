@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Controller\SecurityController;
 use App\DatabaseException;
 use App\Model\Identity;
+use App\Repository\DemoAccountRepository;
 use App\Service\AccessDenied;
 use App\Service\AuthService;
 use App\Service\AuthorizationService;
@@ -27,11 +28,24 @@ final class AuthTest extends IntegrationTest
 
     public function run(): void
     {
+        $this->checkDemoGuard();
         $this->inTransaction($this->checkNewClient(...));
         $this->inTransaction($this->checkExistingCard(...));
         $this->inTransaction($this->checkStaff(...));
         $this->inTransaction($this->checkServices(...));
         echo "OK: konta, rejestracja, logowanie, sesja, CSRF i uprawnienia.\n";
+    }
+
+    private function checkDemoGuard(): void
+    {
+        try {
+            (new DemoAccountRepository($this->pdo))->pending();
+        } catch (RuntimeException $exception) {
+            $this->check(!$exception instanceof DatabaseException, 'Błąd SQL przy sprawdzaniu bazy demo.');
+            return;
+        }
+
+        throw new RuntimeException('Skrypt demo dopuszcza bazę testową.');
     }
 
     private function checkServices(): void
@@ -128,6 +142,8 @@ final class AuthTest extends IntegrationTest
         }
         $this->check($auth->register(' Jan ', $email, '+48 600 000 000', $password, $password) === [],
             'Poprawna rejestracja odrzucona.');
+        $this->check($auth->register('Inna osoba', strtoupper($email), '123', $password, $password) === []
+            && $session->userId() === null, 'Duplikat ujawnił konto lub zalogował użytkownika.');
         $this->check($auth->login($email, trim($password)) === null && $session->userId() === null,
             'Błędne hasło utworzyło sesję użytkownika.');
 
@@ -176,6 +192,13 @@ final class AuthTest extends IntegrationTest
         $disable->execute(['id' => $client->getId()]);
         $this->check((new AuthService(fn () => $this->users, $session))->currentUser() === null && $session->userId() === null
             && session_id() !== $before, 'Usunięcie hasha nie unieważniło sesji.');
+
+        $session->signIn($client->getId());
+        $delete = $this->pdo->prepare('DELETE FROM users WHERE id = :id');
+        $delete->execute(['id' => $client->getId()]);
+        $request = new AuthService(fn () => $this->users, $session);
+        $this->check($request->currentUser() === null && $session->userId() === null,
+            'Usunięcie konta nie unieważniło sesji.');
     }
 
     private function expectDenial(callable $action, int $status): void
