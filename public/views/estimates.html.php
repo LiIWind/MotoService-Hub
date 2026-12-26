@@ -45,7 +45,12 @@
 
                     <div class="order__heading">
                         <h2 class="order__title" id="estimate-heading"><?= htmlspecialchars($order['number'] . ' · ' . $order['plate'], ENT_QUOTES, 'UTF-8') ?></h2>
-                        <p class="order__meta"><?= htmlspecialchars($order['car'] . ' · ' . $order['service'] . ' · ' . $order['date'] . ', ' . $order['time'], ENT_QUOTES, 'UTF-8') ?></p>
+                        <p class="order__meta">
+                            <?= htmlspecialchars($order['car'] . ' · ' . $order['service'], ENT_QUOTES, 'UTF-8') ?> ·
+                            <a href="<?= htmlspecialchars($order['boardUrl'], ENT_QUOTES, 'UTF-8') ?>">
+                                <span class="visually-hidden">Tablica dnia </span><?= htmlspecialchars($order['date'] . ', ' . $order['time'], ENT_QUOTES, 'UTF-8') ?>
+                            </a>
+                        </p>
                     </div>
 
                     <p class="estimate__client">

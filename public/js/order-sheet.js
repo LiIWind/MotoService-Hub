@@ -105,6 +105,12 @@
                 return;
             }
 
+            // Na niskim ekranie przewijamy formularz, a arkusz zamykamy za uchwyt lub nagłówek.
+            const form = event.target.closest('.order__form');
+            if (form && form.scrollHeight > form.clientHeight) {
+                return;
+            }
+
             // Złapanie arkusza w trakcie powrotu zatrzymuje sprężynę w bieżącym miejscu.
             if (stopSpring) {
                 stopSpring();

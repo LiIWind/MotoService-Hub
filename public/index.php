@@ -15,8 +15,10 @@ use App\Database;
 use App\DatabaseException;
 use App\Repository\CarRepository;
 use App\Repository\EstimateRepository;
+use App\Repository\OpeningHoursRepository;
 use App\Repository\OrderRepository;
 use App\Repository\ServiceRepository;
+use App\Repository\StationRepository;
 use App\Repository\UserRepository;
 use App\Routing;
 
@@ -39,6 +41,16 @@ $routing = new Routing([
         $pdo = (new Database())->connect();
 
         return new EstimateController(new OrderRepository($pdo), new EstimateRepository($pdo));
+    },
+    WorkshopController::class => static function (): WorkshopController {
+        $pdo = (new Database())->connect();
+
+        return new WorkshopController(
+            new StationRepository($pdo),
+            new OpeningHoursRepository($pdo),
+            new OrderRepository($pdo),
+            new EstimateRepository($pdo),
+        );
     },
 ]);
 

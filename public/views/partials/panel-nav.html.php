@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 $panelLinks = [
     'board' => ['label' => 'Tablica', 'href' => '/board'],
     'orders' => ['label' => 'Zlecenia', 'href' => '/orders'],
@@ -17,7 +19,7 @@ $currentLinkAttribute = ($isPanelSubpage ?? false) ? 'aria-current="true"' : 'ar
         <img src="/images/logo.svg" alt="" width="22" height="22">
         MotoService
     </a>
-    <p class="panel__workshop">Warsztat Dietla · 4 stanowiska</p>
+    <p class="panel__workshop">Warsztat Dietla</p>
     <nav class="panel__nav" aria-label="Panel warsztatu">
         <ul class="panel__links">
             <?php foreach ($panelLinks as $key => $link): ?>

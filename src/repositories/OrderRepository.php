@@ -14,10 +14,10 @@ use PDOException;
 final class OrderRepository
 {
     private const SELECT_ORDER = <<<'SQL'
-        SELECT o.id, o.starts_at, o.ends_at, o.status,
+        SELECT o.id, o.starts_at, o.ends_at, o.status, o.issue,
                o.car_id, c.plate, c.make, c.model,
                c.owner_id, client.name AS client_name, client.phone AS client_phone,
-               o.service_id, service.name AS service_name,
+               o.service_id, service.name AS service_name, service.short_name,
                o.station_id, station.number AS station_number,
                o.mechanic_id, mechanic.name AS mechanic_name,
                totals.state, totals.total, totals.pending, totals.declined
@@ -68,6 +68,51 @@ final class OrderRepository
     }
 
     /** @return list<Order> */
+    public function findForDay(DateTimeImmutable $day): array
+    {
+        $start = $day->setTimezone($this->timezone)->setTime(0, 0);
+
+        return $this->fetchOrders(
+            'WHERE o.starts_at < :next_day AND o.ends_at > :start
+             ORDER BY o.starts_at, station.number, o.id',
+            [
+                'start' => $start->format(DATE_ATOM),
+                'next_day' => $start->modify('+1 day')->format(DATE_ATOM),
+            ],
+        );
+    }
+
+    /** @return list<array{path: string, alt: string}> */
+    public function findPhotos(int $orderId): array
+    {
+        try {
+            $statement = $this->pdo->prepare(
+                'SELECT path, alt FROM order_photos WHERE order_id = :order_id ORDER BY created_at, id'
+            );
+            $statement->execute(['order_id' => $orderId]);
+
+            return $statement->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $exception) {
+            throw new DatabaseException('Nie udało się pobrać zdjęć zlecenia.', previous: $exception);
+        }
+    }
+
+    public function findLastStatusChange(int $orderId): ?DateTimeImmutable
+    {
+        try {
+            $statement = $this->pdo->prepare(
+                'SELECT changed_at FROM order_status_history WHERE order_id = :order_id ORDER BY id DESC LIMIT 1'
+            );
+            $statement->execute(['order_id' => $orderId]);
+            $changedAt = $statement->fetchColumn();
+
+            return $changedAt === false ? null : (new DateTimeImmutable($changedAt))->setTimezone($this->timezone);
+        } catch (PDOException $exception) {
+            throw new DatabaseException('Nie udało się pobrać historii zlecenia.', previous: $exception);
+        }
+    }
+
+    /** @return list<Order> */
     private function fetchOrders(string $clause, array $parameters = []): array
     {
         try {
@@ -92,6 +137,7 @@ final class OrderRepository
             clientPhone: $row['client_phone'],
             serviceId: (int) $row['service_id'],
             serviceName: $row['service_name'],
+            serviceShortName: $row['short_name'],
             stationId: (int) $row['station_id'],
             stationNumber: (int) $row['station_number'],
             mechanicId: $row['mechanic_id'] === null ? null : (int) $row['mechanic_id'],
@@ -99,6 +145,7 @@ final class OrderRepository
             startsAt: (new DateTimeImmutable($row['starts_at']))->setTimezone($this->timezone),
             endsAt: (new DateTimeImmutable($row['ends_at']))->setTimezone($this->timezone),
             status: $row['status'],
+            issue: $row['issue'],
             estimateState: $row['state'],
             totalInGrosze: $row['total'] === null ? null : (int) $row['total'],
             pendingInGrosze: $row['pending'] === null ? null : (int) $row['pending'],
