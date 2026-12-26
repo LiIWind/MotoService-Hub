@@ -1,3 +1,4 @@
+<?php declare(strict_types=1); ?>
 <!doctype html>
 <html lang="pl">
 <head>
@@ -23,6 +24,7 @@
             <p class="auth__lead">Zobaczysz status auta i dostaniesz przypomnienie dzień przed wizytą.</p>
 
             <form class="auth__form auth__form--register" action="/register" method="post">
+                <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                 <div class="field field--wide">
                     <label class="field__label" for="register-name">Imię i nazwisko</label>
                     <span class="field__box"><input class="field__input" id="register-name" type="text" name="name" autocomplete="name" required></span>

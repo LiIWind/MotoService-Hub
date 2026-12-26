@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-// Strony logowania i rejestracji. Na razie tylko je wyświetla; obsługa formularzy (baza, sesja, CSRF) dojdzie osobno.
+use App\Service\SessionService;
+
 final class SecurityController extends AppController
 {
+    public function __construct(private readonly SessionService $session)
+    {
+    }
+
     public function login(): void
     {
         $this->render('login', [
             'pageTitle' => 'Logowanie',
+            'csrfToken' => $this->session->csrfToken(),
             'activeNav' => 'login',
         ]);
     }
@@ -19,6 +25,7 @@ final class SecurityController extends AppController
     {
         $this->render('register', [
             'pageTitle' => 'Rejestracja',
+            'csrfToken' => $this->session->csrfToken(),
             'activeNav' => 'register',
         ]);
     }

@@ -23,29 +23,39 @@ use App\Repository\ServiceRepository;
 use App\Repository\StationRepository;
 use App\Repository\UserRepository;
 use App\Routing;
+use App\Service\AuthService;
+use App\Service\SessionService;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
-// Połączenie powstaje dopiero po dopasowaniu trasy korzystającej z bazy.
+$session = new SessionService(($_SERVER['HTTPS'] ?? '') === 'on');
+// Tożsamość i dane strony korzystają z jednego połączenia, otwieranego na żądanie.
+$database = static function (): PDO {
+    static $pdo;
+    return $pdo ??= (new Database())->connect();
+};
+$auth = new AuthService(static fn () => new UserRepository($database()), $session);
+
 $routing = new Routing([
+    SecurityController::class => static fn () => new SecurityController($session),
     DefaultController::class => static fn () => new DefaultController(
-        new ServiceRepository((new Database())->connect()),
+        new ServiceRepository($database()),
     ),
     OrderController::class => static fn () => new OrderController(
-        new OrderRepository((new Database())->connect()),
+        new OrderRepository($database()),
     ),
-    ClientController::class => static function (): ClientController {
-        $pdo = (new Database())->connect();
+    ClientController::class => static function () use ($database): ClientController {
+        $pdo = $database();
 
         return new ClientController(new UserRepository($pdo), new CarRepository($pdo), new OrderRepository($pdo));
     },
-    EstimateController::class => static function (): EstimateController {
-        $pdo = (new Database())->connect();
+    EstimateController::class => static function () use ($database): EstimateController {
+        $pdo = $database();
 
         return new EstimateController(new OrderRepository($pdo), new EstimateRepository($pdo));
     },
-    WorkshopController::class => static function (): WorkshopController {
-        $pdo = (new Database())->connect();
+    WorkshopController::class => static function () use ($database): WorkshopController {
+        $pdo = $database();
 
         return new WorkshopController(
             new StationRepository($pdo),
@@ -55,7 +65,7 @@ $routing = new Routing([
         );
     },
     RevenueController::class => static fn () => new RevenueController(
-        new RevenueRepository((new Database())->connect()),
+        new RevenueRepository($database()),
     ),
 ]);
 
@@ -74,6 +84,9 @@ $routing->get('/revenue', RevenueController::class, 'index');
 $routing->get('/', DefaultController::class, 'index');
 
 try {
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        $auth->currentUser();
+    }
     $routeFound = $routing->dispatch(
         $_SERVER['REQUEST_METHOD'],
         $_SERVER['REQUEST_URI'],
@@ -83,6 +96,6 @@ try {
         (new ErrorController())->notFound();
     }
 } catch (DatabaseException $exception) {
-    error_log($exception->getMessage() . ' ' . $exception->getPrevious()?->getMessage());
+    error_log($exception->getMessage());
     (new ErrorController())->unavailable();
 }

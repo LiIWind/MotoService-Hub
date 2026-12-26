@@ -2,6 +2,12 @@
 
 declare(strict_types=1);
 
+use App\DatabaseException;
+use App\Model\Identity;
+use App\Service\AccessDenied;
+use App\Service\AuthService;
+use App\Service\AuthorizationService;
+use App\Service\SessionService;
 use App\Repository\CarRepository;
 use App\Repository\OrderRepository;
 use App\Repository\UserRepository;
@@ -23,7 +29,107 @@ final class AuthTest extends IntegrationTest
         $this->inTransaction($this->checkNewClient(...));
         $this->inTransaction($this->checkExistingCard(...));
         $this->inTransaction($this->checkStaff(...));
-        echo "OK: zapis klienta, duplikaty, karty bez hasła i odczyt kont wszystkich ról.\n";
+        $this->inTransaction($this->checkServices(...));
+        echo "OK: konta, rejestracja, logowanie, sesja, CSRF i uprawnienia.\n";
+    }
+
+    private function checkServices(): void
+    {
+        $session = new SessionService(true);
+        $cookie = session_get_cookie_params();
+        $this->check($cookie['secure'] && $cookie['httponly'] && $cookie['samesite'] === 'Lax'
+            && $cookie['path'] === '/' && ini_get('session.use_strict_mode') === '1'
+            && ini_get('session.use_only_cookies') === '1', 'Błędna konfiguracja sesji.');
+
+        $offline = new AuthService(static fn () => throw new DatabaseException('Test awarii.'), $session);
+        $this->check($offline->currentUser() === null, 'Gość wymaga połączenia z bazą.');
+        $token = $session->csrfToken();
+        $session->verifyCsrfToken($token);
+        foreach ([null, [], '', bin2hex(random_bytes(32))] as $invalid) {
+            $this->expectDenial(fn () => $session->verifyCsrfToken($invalid), 403);
+        }
+
+        $client = $this->checkSignIn($session);
+        $this->checkRoles($client, $session);
+        $this->checkRevocation($client, $session, $offline);
+        $session->logout();
+        $this->check(session_status() === PHP_SESSION_NONE, 'Sesja nadal aktywna.');
+    }
+
+    private function checkSignIn(SessionService $session): Identity
+    {
+        $token = $session->csrfToken();
+        $auth = new AuthService(fn () => $this->users, $session);
+        $email = 'session@example.com';
+        $password = ' ' . bin2hex(random_bytes(12)) . ' ';
+        $errors = $auth->register('', 'invalid', '---', 'short', '');
+        $this->check(count($errors) === 5, 'Niepełna walidacja rejestracji.');
+        foreach ([$password . "\0", str_repeat('ą', 37)] as $invalid) {
+            $errors = $auth->register('Jan', $email, '123', $invalid, $invalid);
+            $this->check(isset($errors['password']) && $auth->login($email, $invalid) === null, 'Błędne hasło.');
+        }
+        $this->check($auth->register(' Jan ', $email, '+48 600 000 000', $password, $password) === [],
+            'Poprawna rejestracja odrzucona.');
+        $this->check($auth->login($email, trim($password)) === null && $session->userId() === null,
+            'Błędne hasło utworzyło sesję użytkownika.');
+
+        $before = session_id();
+        $client = $auth->login($email, $password);
+        $this->check($client?->getName() === 'Jan' && $client->getRole() === 'client'
+            && $session->userId() === $client->getId(), 'Niepoprawne logowanie.');
+        $this->check(session_id() !== $before && $session->csrfToken() !== $token, 'Brak rotacji po logowaniu.');
+        $this->expectDenial(fn () => $session->verifyCsrfToken($token), 403);
+
+        return $client;
+    }
+
+    private function checkRoles(Identity $client, SessionService $session): void
+    {
+        $policy = new AuthorizationService();
+        $this->expectDenial(fn () => $policy->requireAccess(null, 'panel'), 401);
+        $update = $this->pdo->prepare('UPDATE users SET role = :role WHERE id = :id');
+        foreach (['client' => ['client'], 'mechanic' => ['panel'], 'admin' => ['panel', 'revenue']] as $role => $areas) {
+            $update->execute(['role' => $role, 'id' => $client->getId()]);
+            // Każde żądanie tworzy własny AuthService dla tej samej sesji.
+            $request = new AuthService(fn () => $this->users, $session);
+            $user = $request->currentUser();
+            $this->check($user?->getRole() === $role && $user === $request->currentUser(), 'Nieaktualna rola.');
+            foreach (['client', 'panel', 'revenue'] as $area) {
+                if (in_array($area, $areas, true)) {
+                    $this->check($policy->requireAccess($user, $area) === $user, 'Brak dostępu dla roli.');
+                } else {
+                    $this->expectDenial(fn () => $policy->requireAccess($user, $area), 403);
+                }
+            }
+        }
+    }
+
+    private function checkRevocation(Identity $client, SessionService $session, AuthService $offline): void
+    {
+        try {
+            $offline->currentUser();
+            throw new RuntimeException('Awaria bazy została pominięta.');
+        } catch (DatabaseException) {
+            $this->check($session->userId() === $client->getId(), 'Awaria bazy wylogowała użytkownika.');
+        }
+
+        $before = session_id();
+        $disable = $this->pdo->prepare('UPDATE users SET password_hash = NULL WHERE id = :id');
+        $disable->execute(['id' => $client->getId()]);
+        $this->check((new AuthService(fn () => $this->users, $session))->currentUser() === null && $session->userId() === null
+            && session_id() !== $before, 'Usunięcie hasha nie unieważniło sesji.');
+    }
+
+    private function expectDenial(callable $action, int $status): void
+    {
+        try {
+            $action();
+        } catch (AccessDenied $exception) {
+            $this->check($exception->getCode() === $status, 'Błędny status odmowy.');
+            return;
+        }
+
+        throw new RuntimeException('Brak oczekiwanej odmowy dostępu.');
     }
 
     private function checkNewClient(): void
