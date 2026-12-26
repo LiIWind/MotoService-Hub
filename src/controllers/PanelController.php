@@ -106,6 +106,7 @@ abstract class PanelController extends AppController
     {
         return [
             'number' => $order->getNumber(),
+            'boardUrl' => '/board?date=' . $order->getStartsAt()->format('Y-m-d'),
             'estimateUrl' => $order->getEstimateState() === null ? null : '/estimates/' . $order->getId(),
             'clientUrl' => '/clients/' . $order->getClientId(),
             'client' => $order->getClientName(),

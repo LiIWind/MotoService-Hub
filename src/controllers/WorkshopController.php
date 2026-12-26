@@ -4,23 +4,216 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Order;
+use App\Repository\EstimateRepository;
+use App\Repository\OpeningHoursRepository;
+use App\Repository\OrderRepository;
+use App\Repository\StationRepository;
+use App\WorkshopCalendar;
+use DateTimeImmutable;
+use DateTimeZone;
+
 final class WorkshopController extends PanelController
 {
+    private const STATION_TYPES = [
+        'lift' => 'kolumnowy',
+        'alignment' => 'geometria',
+        'tyres' => 'opony, diagnostyka',
+    ];
+
+    public function __construct(
+        private readonly StationRepository $stations,
+        private readonly OpeningHoursRepository $openingHours,
+        private readonly OrderRepository $orders,
+        private readonly EstimateRepository $estimates,
+    ) {
+    }
+
     public function board(): void
     {
+        $now = new DateTimeImmutable('now', new DateTimeZone('Europe/Warsaw'));
+        $date = $this->requestedDate($now);
+        if ($date === null) {
+            $this->renderNotFound();
+
+            return;
+        }
+
+        $calendar = WorkshopCalendar::forDate($date, $this->openingHours->findAll());
+        $day = $calendar?->getDay() ?? $date;
+        $orders = $calendar === null ? [] : $this->orders->findForDay($day);
+        // Filtr prototypu korzysta z przykładowego mechanika z nagłówka do czasu wdrożenia sesji.
+        $mine = array_filter($orders, static fn (Order $order): bool =>
+            $order->getMechanicName() === self::MECHANIC['panelUserName']
+        );
+        $filter = ($_GET['mine'] ?? null) === '1' ? 'mine' : $this->requestedStatus();
+        $visible = $filter === 'mine' ? $mine : $this->filterByStatus($orders, $filter);
+        $selected = $this->selectOrder($visible);
+        $details = $selected === null ? null : $this->orderDetails($selected, $day);
+        $weekday = mb_strtolower(self::WEEKDAYS[(int) $day->format('N')]);
+
         $this->render('board', [
             'pageTitle' => 'Tablica mechanika',
             'activePanelLink' => 'board',
             ...self::MECHANIC,
-            'panelScreenTitle' => 'Tablica · wt 3.11',
+            'panelScreenTitle' => 'Tablica · ' . mb_substr($weekday, 0, 2) . ' ' . $day->format('j.m'),
+            'heading' => 'Tablica · ' . $weekday . ', ' . $day->format('j') . ' ' . self::MONTHS[(int) $day->format('n')],
+            'summary' => $calendar === null ? '' : $this->summary($orders, $details),
             'statusLabels' => self::STATUS_LABELS,
-            'timelineHours' => range(7, 17),
-            'currentTime' => ['label' => '10:40', 'hour' => 10 + 40 / 60],
-            'stations' => $this->sampleStations(),
-            'orderFilters' => $this->sampleOrderFilters(),
-            'orders' => $this->sampleOrders(),
-            'selectedOrder' => $this->sampleSelectedOrder(),
+            'timelineHours' => $calendar?->hourLabels() ?? [],
+            'hoursLabel' => $calendar?->hoursLabel(),
+            'marker' => $calendar?->timeMarker($now),
+            'currentTime' => $now->format('G:i'),
+            'stations' => $calendar === null ? [] : $this->stationRows($calendar, $orders),
+            'orderFilters' => $this->boardFilters($day, $orders, count($mine), $filter),
+            'orders' => array_map(fn (Order $order): array => [
+                ...$this->presentOrder($order),
+                'id' => $order->getId(),
+                'selected' => $order === $selected,
+            ], $visible),
+            'selectedOrder' => $details,
         ]);
+    }
+
+    private function requestedDate(DateTimeImmutable $now): ?DateTimeImmutable
+    {
+        $value = $_GET['date'] ?? null;
+        if ($value === null) {
+            return $now;
+        }
+        if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) || str_starts_with($value, '0000')) {
+            return null;
+        }
+
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value, $now->getTimezone());
+
+        return $date !== false && $date->format('Y-m-d') === $value ? $date : null;
+    }
+
+    /** @param list<Order> $orders */
+    private function stationRows(WorkshopCalendar $calendar, array $orders): array
+    {
+        $rows = [];
+        foreach ($this->stations->findAll() as $station) {
+            $rows[$station->getId()] = [
+                'name' => 'Stanowisko ' . $station->getNumber(),
+                'type' => self::STATION_TYPES[$station->getType()],
+                'bookings' => [],
+            ];
+        }
+
+        foreach ($orders as $order) {
+            if ($order->getStatus() === 'cancelled') {
+                continue;
+            }
+
+            $slot = $calendar->bookingSlot($order->getStartsAt(), $order->getEndsAt());
+            if ($slot !== null) {
+                $rows[$order->getStationId()]['bookings'][] = [
+                    ...$slot,
+                    'label' => $order->getPlate() . ' · ' . $order->getServiceShortName(),
+                    'status' => $order->getStatus(),
+                ];
+            }
+        }
+
+        return $rows;
+    }
+
+    private function boardFilters(DateTimeImmutable $day, array $orders, int $mineCount, ?string $current): array
+    {
+        $url = '/board?date=' . $day->format('Y-m-d');
+        $filters = $this->statusFilters($orders, $current, $url);
+        foreach ($filters as $status => $filter) {
+            if ($status === 'all' || $filter['current']) {
+                continue;
+            }
+
+            if ($filter['count'] === 0 && in_array($status, ['picked_up', 'cancelled'], true)) {
+                unset($filters[$status]);
+            } else {
+                $filters[$status]['visibility'] = 'wide';
+            }
+        }
+
+        $filters['mine'] = [
+            'label' => 'Moje',
+            'count' => $mineCount,
+            'url' => $url . '&mine=1',
+            'current' => $current === 'mine',
+            'visibility' => $current === 'mine' ? 'all' : 'phone',
+        ];
+
+        return $filters;
+    }
+
+    private function selectOrder(array $orders): ?Order
+    {
+        foreach ($orders as $order) {
+            if ($order->getStatus() === 'waiting') {
+                return $order;
+            }
+        }
+
+        return $orders === [] ? null : reset($orders);
+    }
+
+    private function orderDetails(Order $order, DateTimeImmutable $day): array
+    {
+        $id = $order->getId();
+        $changed = $this->orders->findLastStatusChange($id);
+        $sameDay = $changed?->format('Y-m-d') === $day->format('Y-m-d');
+        $estimate = $this->estimates->findByOrderId($id);
+        $items = [];
+        foreach ($estimate?->getItems() ?? [] as $item) {
+            $suffix = match ($item->getDecision()) {
+                'pending' => ', czeka na zgodę',
+                'declined' => ', odrzucono',
+                default => '',
+            };
+            $items[] = [
+                'label' => $item->getLabel() . $suffix,
+                'amount' => $this->formatMoney($item->getAmountInGrosze()),
+                'agreed' => $item->getDecision() === 'agreed',
+            ];
+        }
+
+        return [
+            ...$this->presentOrder($order),
+            'phone' => $order->getClientPhone(),
+            'endsAt' => $order->getEndsAt(),
+            'dial' => $this->dialNumber($order->getClientPhone()),
+            'issue' => $order->getIssue(),
+            'photos' => $this->orders->findPhotos($id),
+            'since' => $changed?->format($sameDay ? 'G:i' : 'd.m.Y G:i'),
+            'estimate' => $items,
+            'pending' => $order->getPendingInGrosze(),
+        ];
+    }
+
+    private function summary(array $orders, ?array $selected): string
+    {
+        if ($selected === null || $selected['status'] !== 'waiting') {
+            return $this->pluralize(count($orders), 'zlecenie', 'zlecenia', 'zleceń') . ' w tym dniu.';
+        }
+
+        $text = $selected['plate'] . ' czeka na odpowiedź klienta';
+        if ($selected['pending'] > 0) {
+            $text .= ' (+' . $this->formatMoney($selected['pending']) . ')';
+        }
+        if ($selected['since'] !== null) {
+            $text .= ' od ' . $selected['since'];
+        }
+
+        foreach ($orders as $next) {
+            if ($next->getStationNumber() === $selected['station'] && $next->getStatus() !== 'cancelled'
+                && $next->getStartsAt() >= $selected['endsAt']) {
+                return $text . '. Następne zlecenie na stanowisku ' . $selected['station']
+                    . ' o ' . $next->getStartsAt()->format('G:i') . '.';
+            }
+        }
+
+        return $text . '.';
     }
 
     public function revenue(): void
@@ -44,103 +237,6 @@ final class WorkshopController extends PanelController
         ]);
     }
 
-    // Przykładowe dane z prototypu w Figmie, dopóki nie powstanie warstwa modelu.
-    // Godziny rezerwacji jako liczby (9.5 = 9:30), bo z nich wyliczane jest położenie na osi czasu.
-    private function sampleStations(): array
-    {
-        return [
-            [
-                'name' => 'Stanowisko 1',
-                'type' => 'kolumnowy',
-                'bookings' => [
-                    ['plate' => 'KWI 5520', 'service' => 'Rozrząd', 'status' => 'in_progress', 'from' => 7.0, 'to' => 12.0],
-                    ['plate' => 'KR 1PL86', 'service' => 'Sprzęgło', 'status' => 'planned', 'from' => 14.0, 'to' => 17.0],
-                ],
-            ],
-            [
-                'name' => 'Stanowisko 2',
-                'type' => 'kolumnowy',
-                'bookings' => [
-                    ['plate' => 'KR 7T331', 'service' => 'Olej', 'status' => 'ready', 'from' => 7.0, 'to' => 8.0],
-                    ['plate' => 'KR 4X21B', 'service' => 'Hamulce', 'status' => 'waiting', 'from' => 9.0, 'to' => 11.0],
-                    ['plate' => 'KRA 22041', 'service' => 'Klima', 'status' => 'planned', 'from' => 11.0, 'to' => 13.0],
-                    ['plate' => 'KR 3MN10', 'service' => 'Amortyzatory', 'status' => 'planned', 'from' => 15.0, 'to' => 18.0],
-                ],
-            ],
-            [
-                'name' => 'Stanowisko 3',
-                'type' => 'geometria',
-                'bookings' => [
-                    ['plate' => 'KR 9LM02', 'service' => 'Geometria', 'status' => 'ready', 'from' => 8.0, 'to' => 9.0],
-                    ['plate' => 'KMY 0591', 'service' => 'Geometria', 'status' => 'planned', 'from' => 12.0, 'to' => 13.0],
-                ],
-            ],
-            [
-                'name' => 'Stanowisko 4',
-                'type' => 'opony, diagnostyka',
-                'bookings' => [
-                    ['plate' => 'KR 8HH20', 'service' => 'Opony', 'status' => 'ready', 'from' => 7.0, 'to' => 9.0],
-                    ['plate' => 'KWI 1203', 'service' => 'Diagnostyka', 'status' => 'in_progress', 'from' => 10.0, 'to' => 11.0],
-                ],
-            ],
-        ];
-    }
-
-    // 'visibility': all = zawsze, wide = od tabletu, phone = tylko na telefonie (jak w prototypie Mobile 05).
-    private function sampleOrderFilters(): array
-    {
-        return [
-            ['label' => 'Wszystkie', 'count' => 10, 'url' => '#', 'current' => true, 'visibility' => 'all'],
-            ['label' => 'W trakcie', 'count' => 2, 'url' => '#', 'current' => false, 'visibility' => 'wide'],
-            ['label' => 'Czeka na klienta', 'count' => 1, 'url' => '#', 'current' => false, 'visibility' => 'wide'],
-            ['label' => 'Gotowe', 'count' => 3, 'url' => '#', 'current' => false, 'visibility' => 'wide'],
-            ['label' => 'Zaplanowane', 'count' => 4, 'url' => '#', 'current' => false, 'visibility' => 'wide'],
-            ['label' => 'Moje', 'count' => 4, 'url' => '#', 'current' => false, 'visibility' => 'phone'],
-        ];
-    }
-
-    private function sampleOrders(): array
-    {
-        return [
-            ['time' => '7:00', 'plate' => 'KR 7T331', 'car' => 'Toyota Yaris', 'service' => 'Wymiana oleju', 'station' => 2, 'status' => 'ready', 'amount' => '289,00 zł', 'selected' => false],
-            ['time' => '7:00', 'plate' => 'KWI 5520', 'car' => 'Škoda Octavia', 'service' => 'Rozrząd', 'station' => 1, 'status' => 'in_progress', 'amount' => '1 450,00 zł', 'selected' => false],
-            ['time' => '7:00', 'plate' => 'KR 8HH20', 'car' => 'VW Golf', 'service' => 'Wymiana opon', 'station' => 4, 'status' => 'ready', 'amount' => '160,00 zł', 'selected' => false],
-            ['time' => '8:00', 'plate' => 'KR 9LM02', 'car' => 'Škoda Fabia', 'service' => 'Geometria kół', 'station' => 3, 'status' => 'ready', 'amount' => '180,00 zł', 'selected' => false],
-            ['time' => '9:00', 'plate' => 'KR 4X21B', 'car' => 'Toyota Corolla', 'service' => 'Hamulce: klocki', 'station' => 2, 'status' => 'waiting', 'amount' => '500,00 zł', 'selected' => true],
-            ['time' => '10:00', 'plate' => 'KWI 1203', 'car' => 'Kia Ceed', 'service' => 'Diagnostyka', 'station' => 4, 'status' => 'in_progress', 'amount' => '149,00 zł', 'selected' => false],
-        ];
-    }
-
-    private function sampleSelectedOrder(): array
-    {
-        return [
-            'plate' => 'KR 4X21B',
-            'car' => 'Toyota Corolla',
-            'client' => 'Anna Kowalska',
-            'phone' => '600 112 934',
-            'number' => 'MS-2481',
-            'photos' => [
-                ['src' => '/images/issue-lift.jpg', 'alt' => 'Zawieszenie auta na podnośniku'],
-                ['src' => '/images/issue-mechanic.jpg', 'alt' => 'Mechanik przy aucie na hali'],
-            ],
-            'issue' => '„Piszczenie przy hamowaniu, szczególnie na mokrej nawierzchni. Od wczoraj świeci się kontrolka ABS.”',
-            'statusOptions' => [
-                ['value' => 'in_progress', 'note' => '', 'checked' => false],
-                ['value' => 'waiting', 'note' => 'obecny, od 10:25', 'checked' => true],
-                ['value' => 'ready', 'note' => '', 'checked' => false],
-                ['value' => 'cancelled', 'note' => '', 'checked' => false],
-            ],
-            'estimate' => [
-                ['label' => 'Klocki hamulcowe przód', 'amount' => '320,00 zł', 'pending' => false],
-                ['label' => 'Robocizna 1,5 h', 'amount' => '180,00 zł', 'pending' => false],
-                ['label' => 'Tarcze przód i 0,5 h, czeka na zgodę', 'amount' => '410,00 zł', 'pending' => true],
-            ],
-            'total' => '500,00 zł',
-            'notice' => 'Klient dostanie e-mail z nowym statusem i kosztorysem.',
-        ];
-    }
-
-    // Przykładowe dane z prototypu w Figmie, dopóki nie powstanie warstwa modelu.
     private function sampleKpis(): array
     {
         return [

@@ -2,9 +2,9 @@
 
 Aplikacja webowa warsztatu samochodowego: klient rezerwuje wizytę i śledzi naprawę, a warsztat prowadzi zlecenia, kosztorysy i przychody. Projekt na przedmiot „Projektowanie aplikacji internetowych”, napisany w czystym PHP 8.3 z własnym MVC, PostgreSQL 16 i Docker Compose.
 
-Cennik, zlecenia, klienci i kosztorysy pobierają dane z PostgreSQL. Tablica mechanika, przychody, publiczna dostępność, rezerwacje i wizyty klienta nadal pokazują dane przykładowe.
+Cennik, tablica mechanika, zlecenia, klienci i kosztorysy pobierają dane z PostgreSQL. Przychody, publiczna tablica dostępności na stronie głównej, rezerwacje i wizyty klienta nadal pokazują dane przykładowe.
 
-**Uruchamiaj lokalnie z fikcyjnymi danymi.** Panel ma wyłącznie trasy odczytu. Do czasu wdrożenia sesji i ról dostęp do danych nie wymaga logowania. Tożsamość w nagłówku służy do demonstracji.
+**Uruchamiaj lokalnie z fikcyjnymi danymi.** Panel ma wyłącznie trasy odczytu. Do czasu wdrożenia sesji i ról dostęp do danych nie wymaga logowania. Tożsamość w nagłówku i filtr „Moje” służą do demonstracji.
 
 ## Uruchomienie
 
@@ -61,8 +61,11 @@ LIMIT 5;
 1. Otwórz [zlecenia oczekujące na klienta](http://localhost:8080/orders?status=waiting). Na danych demo widać MS-2481, samochód KR 4X21B i kwotę 500 zł. Filtr zmienia wiersze, liczniki nadal opisują wszystkie 86 zleceń. [Gotowe do odbioru](http://localhost:8080/orders?status=ready) są cztery auta.
 2. Na komputerze kliknij nazwisko, aby otworzyć [kartę klientki](http://localhost:8080/clients/1). Historia obejmuje kolejno MS-2481, MS-2257, MS-1862 i MS-1704. Ostatnie zlecenie nie ma kosztorysu. Na telefonie wiersz zlecenia otwiera kosztorys, z którego można przejść do klientki.
 3. W [kosztorysie MS-2481](http://localhost:8080/estimates/2481) dwie uzgodnione pozycje dają 500 zł. Po akceptacji dodatkowych 410 zł suma wyniesie 910 zł. W [MS-2479](http://localhost:8080/estimates/2479) odrzucone 260 zł pozostaje poza sumą 180 zł. [MS-2472](http://localhost:8080/estimates/2472) jest szkicem. Adres `/estimates/1704` zwraca 404.
+4. Kliknij datę w kosztorysie albo godzinę w tabeli zleceń. Na [tablicy mechanika](http://localhost:8080/board) w dniu MS-2481 jest 10 zleceń. Auto zajmuje stanowisko 2 od 9 do 11. Na telefonie dotknij wiersza, żeby otworzyć kartę statusu. Zapis jest wyłączony.
 
-Numer MS odpowiada `orders.id`. Listy zleceń i kosztorysów oraz historia klienta korzystają ze wspólnego zapytania w `OrderRepository`. Połączenie `LEFT JOIN v_estimate_totals` zachowuje zlecenia bez kosztorysu i pozwala odróżnić je od kosztorysów o wartości zero. Pozycje pobierane są tylko dla wybranego kosztorysu.
+Numer MS odpowiada `orders.id`. Listy, historia klienta i tablica korzystają ze wspólnego zapytania w `OrderRepository`. Połączenie `LEFT JOIN v_estimate_totals` zachowuje zlecenia bez kosztorysu i pozwala odróżnić je od kosztorysów o wartości zero. Pozycje pobierane są tylko dla wybranego kosztorysu.
+
+Tablica przyjmuje parametr `/board?date=RRRR-MM-DD`. Domyślnie pokazuje dzisiejszy dzień według czasu warszawskiego. Dla dnia zamkniętego wybiera najbliższy kolejny dzień pracy według `opening_hours`. Na osi widać część wizyty przypadającą na godziny pracy. Anulowane zlecenia pozostają w historii i nie zajmują stanowiska.
 
 ## Baza danych
 
@@ -197,41 +200,17 @@ erDiagram
 - **Widok `v_estimate_totals`:** suma, kwota do decyzji, kwota odrzucona i stan każdego kosztorysu.
 - **Widok `v_monthly_revenue`:** przychód, liczba odebranych i anulowanych zleceń oraz średnia wartość zlecenia w miesiącu.
 
-Można to sprawdzić w pgAdminie na danych demo. Każdy blok uruchom osobno.
-
-Wyzwalacz: po zmianie statusu w historii pojawia się nowy wiersz.
+Testy zapisu, historii i kolizji wykonuj w osobnej bazie. W pgAdminie możesz sprawdzić datę wizyty, kosztorys i przychody.
 
 ```sql
-UPDATE orders SET status = 'in_progress' WHERE id = 2486;
-SELECT status, changed_at FROM order_status_history WHERE order_id = 2486 ORDER BY id;
-```
-
-Blokada terminów: to polecenie ma zakończyć się błędem `orders_station_overlap`, bo termin jest zajęty.
-
-```sql
-INSERT INTO orders (car_id, service_id, station_id, starts_at, ends_at)
-SELECT car_id, service_id, station_id, starts_at, ends_at FROM orders WHERE id = 2481;
-```
-
-Widoki: kosztorys jednego zlecenia i przychody według miesięcy.
-
-```sql
+SELECT (starts_at AT TIME ZONE 'Europe/Warsaw')::date AS visit_date FROM orders WHERE id = 2481;
 SELECT * FROM v_estimate_totals WHERE order_id = 2481;
 SELECT * FROM v_monthly_revenue ORDER BY month;
 ```
 
-### Odtworzenie bazy
+### Dane demo i wolumen
 
-Dane są w wolumenie `pg-data`, więc przetrwają `docker compose down`. Daty demo liczą się od dnia utworzenia bazy. W bazie utworzonej w sobotę lub niedzielę pełny dzień pracy wypada dopiero w poniedziałek, dlatego przed prezentacją najlepiej odtworzyć ją w dzień roboczy. Żeby tablica znowu miała zlecenia na dziś albo żeby wczytać zmieniony schemat, trzeba utworzyć bazę od nowa. **Usuwa to wszystkie dane z bazy.**
-
-```bash
-docker compose rm -sf db
-docker volume ls --filter name=pg-data
-docker volume rm NAZWA_WOLUMENU
-docker compose up -d
-```
-
-Nazwę wolumenu pokazuje drugie polecenie; zaczyna się od nazwy folderu z projektem, np. `my-app_pg-data`. Nie używaj do tego `docker compose down -v`, bo usuwa też pobrane modele Ollamy.
+Dane w wolumenie `pg-data` przetrwają `docker compose down`. Baza wczytuje skrypty tylko przy inicjalizacji pustego wolumenu. Daty demo zależą od dnia utworzenia bazy. W weekend pełny dzień pracy przypada na poniedziałek. Do prezentacji starszego zestawu wystarczy wybrać datę wizyty w kosztorysie.
 
 ### Eksport i import
 
@@ -265,7 +244,7 @@ docker compose exec -T -e POSTGRES_DB=motoservice_test php php tests/integration
 Oczekiwany wynik każdego uruchomienia
 
 ```text
-OK: zlecenia, klienci, kosztorysy i puste widoki.
+OK: zlecenia, klienci, kosztorysy, kalendarz i puste widoki.
 ```
 
-Test weryfikuje nazwę bazy przed zapisem i wycofuje transakcje. Kolejne uruchomienia mogą przydzielać inne ID. `PanelTest` sprawdza spójność danych demo, kodowanie danych w HTML, puste listy i kosztorysy z różnymi decyzjami klienta.
+Test weryfikuje nazwę bazy przed zapisem i wycofuje transakcje. Kolejne uruchomienia mogą przydzielać inne ID. `PanelTest` sprawdza spójność danych demo, kalendarz, kodowanie danych w HTML, puste listy i kosztorysy z różnymi decyzjami klienta.

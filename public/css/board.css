@@ -12,6 +12,17 @@
     display: none;
 }
 
+.board .orders__filters ul {
+    flex-wrap: wrap;
+    row-gap: var(--space-sm);
+}
+
+.board .panel-list__main,
+.board .panel-list__meta,
+.order {
+    overflow-wrap: anywhere;
+}
+
 /* Arkusz zmiany statusu (telefon): otwiera się po kliknięciu zlecenia (:target), zamyka kliknięciem w tło.
    Nakładka przykrywa ekran jak w prototypie Mobile 05, więc jest przypięta do okna.
    Wysuwa się z dołu i tą samą drogą chowa; zmiana widoczności czeka na koniec animacji chowania.
@@ -54,6 +65,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
+    max-height: 95dvh;
     gap: 0.625rem;
     margin-top: auto;
     padding: 0.625rem var(--space-lg) 1.875rem;
@@ -96,6 +108,11 @@
     background: var(--color-edge);
 }
 
+.order-sheet .order__form {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
 .order__form {
     display: grid;
     gap: 0.625rem;
@@ -107,6 +124,7 @@
     margin: 0;
     padding: 0;
     border: 0;
+    min-width: 0;
 }
 
 /* Na telefonie arkusz z prototypu nie ma etykiety „Status”; zostaje dla czytników ekranu */
@@ -236,7 +254,7 @@
         font-weight: 600;
     }
 
-    /* Oś czasu: kolumna nazw 180 px i 22 półgodziny; szersza niż ekran przewija się we własnym regionie */
+    /* Każda godzina otwarcia zajmuje jedną kolumnę. Szerszą oś przewijamy w jej regionie. */
 
     .timeline {
         overflow-x: auto;
@@ -246,14 +264,14 @@
         --label-width: 11.25rem;
 
         position: relative;
-        min-width: 68rem;
+        min-width: calc(var(--label-width) + var(--hours) * 5.125rem);
         padding-bottom: var(--space-xs);
     }
 
     .timeline__hours,
     .timeline__station {
         display: grid;
-        grid-template-columns: var(--label-width) repeat(22, minmax(0, 1fr));
+        grid-template-columns: var(--label-width) repeat(var(--hours), minmax(0, 1fr));
     }
 
     .timeline__hours {
@@ -264,14 +282,13 @@
     }
 
     .timeline__hours li {
-        grid-column: span 2;
         padding: 2px 0 0 4px;
         color: var(--color-muted);
         font-size: 0.75rem;
     }
 
     .timeline__hours li:first-child {
-        grid-column: 2 / span 2;
+        grid-column: 2;
     }
 
     .timeline__name {
@@ -292,14 +309,14 @@
     .timeline__track {
         display: grid;
         grid-column: 2 / -1;
-        grid-template-columns: repeat(22, minmax(0, 1fr));
+        grid-template-columns: repeat(var(--hours), minmax(0, 1fr));
         align-items: center;
         height: 2.75rem;
         margin: 0;
         padding: 0;
         list-style: none;
         background-image: linear-gradient(to right, var(--color-rule) 1px, transparent 1px);
-        background-size: calc(100% / 11) 100%;
+        background-size: calc(100% / var(--hours)) 100%;
         box-shadow: inset -1px 0 var(--color-rule);
     }
 
@@ -340,6 +357,12 @@
 
     .timeline__booking--ready {
         background: var(--color-panel-frame);
+    }
+
+    .timeline__booking--picked-up,
+    .timeline-legend__item--picked-up::before {
+        border: 1px dashed var(--color-muted);
+        color: var(--color-muted);
     }
 
     .timeline__booking--ready::before,
@@ -467,6 +490,7 @@
 
     .order__photos {
         display: flex;
+        flex-wrap: wrap;
         gap: var(--space-sm);
         margin: 0;
         padding: 0;

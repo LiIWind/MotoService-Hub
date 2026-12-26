@@ -46,7 +46,11 @@
                         </tr>
                         <?php foreach ($day['orders'] as $order): ?>
                             <tr>
-                                <td><?= htmlspecialchars($order['time'], ENT_QUOTES, 'UTF-8') ?></td>
+                                <td>
+                                    <a class="orders-page__link" href="<?= htmlspecialchars($order['boardUrl'], ENT_QUOTES, 'UTF-8') ?>">
+                                        <span class="visually-hidden">Tablica <?= htmlspecialchars($order['number'], ENT_QUOTES, 'UTF-8') ?>, </span><?= htmlspecialchars($order['time'], ENT_QUOTES, 'UTF-8') ?>
+                                    </a>
+                                </td>
                                 <td class="orders__vehicle">
                                     <strong><?= htmlspecialchars($order['plate'], ENT_QUOTES, 'UTF-8') ?></strong>
                                     <span><?= htmlspecialchars($order['car'] . ' · ' . $order['number'], ENT_QUOTES, 'UTF-8') ?></span>

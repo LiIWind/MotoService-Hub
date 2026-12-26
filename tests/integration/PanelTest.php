@@ -5,11 +5,15 @@ declare(strict_types=1);
 use App\Controller\ClientController;
 use App\Controller\EstimateController;
 use App\Controller\OrderController;
+use App\Controller\WorkshopController;
 use App\Model\Order;
 use App\Repository\CarRepository;
 use App\Repository\EstimateRepository;
+use App\Repository\OpeningHoursRepository;
 use App\Repository\OrderRepository;
+use App\Repository\StationRepository;
 use App\Repository\UserRepository;
+use App\WorkshopCalendar;
 
 require __DIR__ . '/IntegrationTest.php';
 
@@ -17,20 +21,23 @@ final class PanelTest extends IntegrationTest
 {
     private readonly OrderRepository $orders;
     private readonly EstimateRepository $estimates;
+    private readonly OpeningHoursRepository $hours;
 
     public function __construct()
     {
         parent::__construct();
         $this->orders = new OrderRepository($this->pdo);
         $this->estimates = new EstimateRepository($this->pdo);
+        $this->hours = new OpeningHoursRepository($this->pdo);
     }
 
     public function run(): void
     {
         $this->checkDemo();
+        $this->checkCalendar();
         $this->inTransaction($this->checkEstimates(...));
         $this->inTransaction($this->checkEmptyPanel(...));
-        echo "OK: zlecenia, klienci, kosztorysy i puste widoki.\n";
+        echo "OK: zlecenia, klienci, kosztorysy, kalendarz i puste widoki.\n";
     }
 
     private function checkDemo(): void
@@ -49,8 +56,24 @@ final class PanelTest extends IntegrationTest
         $visit = $this->orders->findById(2481);
         $this->check($visit !== null && $visit->getTotalInGrosze() === 50000
             && $visit->getPendingInGrosze() === 41000, 'Brak MS-2481 lub błędne podsumowanie.');
+        $this->check(count($this->orders->findForDay($visit->getStartsAt())) === 10, 'Niepełny dzień MS-2481.');
         $this->check($visit->getStationNumber() === 2 && $visit->getStartsAt()->format('H:i') === '09:00'
             && $visit->getEndsAt()->format('H:i') === '11:00', 'Błędny termin MS-2481.');
+        $this->check(count($this->orders->findPhotos(2481)) === 2, 'Brak zdjęć MS-2481.');
+        $this->check($this->orders->findLastStatusChange(2481)?->format('H:i') === '10:25', 'Błędna historia statusu.');
+    }
+
+    private function checkCalendar(): void
+    {
+        $hours = $this->hours->findAll();
+        $date = new DateTimeImmutable('2027-01-16 11:00', new DateTimeZone('Europe/Warsaw'));
+        $saturday = WorkshopCalendar::forDate($date, $hours);
+        $this->check($saturday->hoursLabel() === '8:00–14:00' && $saturday->timeMarker($date) === 0.5, 'Sobota.');
+        $slot = $saturday->bookingSlot($date->setTime(7, 0), $date->setTime(15, 0));
+        $this->check($slot['hours'] === '8:00–14:00', 'Błędne przycięcie wizyty.');
+        $next = WorkshopCalendar::forDate($date->modify('+1 day'), $hours);
+        $this->check($next->getDay()->format('Y-m-d') === '2027-01-18', 'Niedziela.');
+        $this->check($next->timeMarker($date) === null, 'Znacznik czasu poza dniem pracy.');
     }
 
     private function checkEstimates(): void
@@ -75,10 +98,12 @@ final class PanelTest extends IntegrationTest
         // Widoki są widoczne wyłącznie w tym połączeniu i znikają po wycofaniu transakcji.
         $this->pdo->exec('CREATE TEMP VIEW orders AS SELECT * FROM public.orders WHERE false');
         $this->pdo->exec('CREATE TEMP VIEW cars AS SELECT * FROM public.cars WHERE false');
+        $this->pdo->exec('CREATE TEMP VIEW opening_hours AS SELECT * FROM public.opening_hours WHERE false');
 
         $clients = new ClientController(new UserRepository($this->pdo), new CarRepository($this->pdo), $this->orders);
         $estimates = new EstimateController($this->orders, $this->estimates);
         $orders = new OrderController($this->orders);
+        $board = new WorkshopController(new StationRepository($this->pdo), $this->hours, $this->orders, $this->estimates);
         $client = $this->render(fn () => $clients->show(1));
         $this->check(str_contains($client, 'Brak przypisanych aut') && str_contains($client, 'Brak wizyt'),
             'Klient bez samochodów i historii.');
@@ -86,6 +111,7 @@ final class PanelTest extends IntegrationTest
         $this->check(str_contains($this->render($clients->index(...)), 'Brak klientów'), 'Pusta lista klientów.');
         $this->check(str_contains($this->render($estimates->index(...)), 'Brak kosztorysów'), 'Pusta lista kosztorysów.');
         $this->check(str_contains($this->render($orders->index(...)), 'Nie ma teraz zleceń'), 'Pusta lista zleceń.');
+        $this->check(str_contains($this->render($board->board(...)), 'Brak harmonogramu'), 'Brak godzin otwarcia.');
     }
 
     private function render(callable $action): string
