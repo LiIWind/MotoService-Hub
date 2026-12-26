@@ -201,7 +201,7 @@ erDiagram
 - **Widok `v_estimate_totals`:** suma, kwota do decyzji, kwota odrzucona i stan każdego kosztorysu.
 - **Widok `v_monthly_revenue`:** przychód, liczba odebranych i anulowanych zleceń oraz średnia wartość zlecenia w miesiącu.
 
-Testy zapisu, historii i kolizji wykonuj w osobnej bazie. W pgAdminie możesz sprawdzić datę wizyty, kosztorys i przychody.
+Testy zapisu, historii i kolizji wykonuj w osobnej bazie zgodnie z instrukcją na końcu README. W pgAdminie możesz sprawdzić datę wizyty, kosztorys i przychody.
 
 ```sql
 SELECT (starts_at AT TIME ZONE 'Europe/Warsaw')::date AS visit_date FROM orders WHERE id = 2481;
@@ -228,7 +228,7 @@ docker compose exec db sh -c 'createdb -U $POSTGRES_USER motoservice_import'
 docker compose exec db sh -c 'psql -v ON_ERROR_STOP=1 -U $POSTGRES_USER -d motoservice_import -f /exports/database.sql'
 ```
 
-## Testy integracyjne panelu
+## Testy integracyjne panelu i usług
 
 Po uruchomieniu kontenerów `db` i `php` utwórz **raz** osobną bazę `motoservice_test` z danymi demo. Jeśli już ją przygotowano, przejdź od razu do testu. Polecenie zatrzyma się, jeśli baza istnieje.
 
@@ -236,16 +236,22 @@ Po uruchomieniu kontenerów `db` i `php` utwórz **raz** osobną bazę `motoserv
 docker compose exec -T db sh -ec 'createdb -U "$POSTGRES_USER" motoservice_test; for script in /docker-entrypoint-initdb.d/*.sql; do psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d motoservice_test -f "$script"; done'
 ```
 
-Uruchom test z katalogu projektu. Wymaga niezmienionych danych demo. Zmiana zmiennej `POSTGRES_DB` dotyczy tylko tego procesu.
+Uruchom oba testy z katalogu projektu. Wymagają niezmienionych danych demo. Zmiana zmiennej `POSTGRES_DB` dotyczy tylko tego procesu.
 
 ```bash
 docker compose exec -T -e POSTGRES_DB=motoservice_test php php tests/integration/PanelTest.php
+docker compose exec -T -e POSTGRES_DB=motoservice_test php php tests/integration/ServiceRepositoryTest.php
 ```
 
 Oczekiwany wynik każdego uruchomienia
 
 ```text
 OK: zlecenia, klienci, kosztorysy, kalendarz, przychody i puste widoki.
+OK: CRUD usług, ograniczenia, historia statusów i kolizje terminów.
 ```
 
-Test weryfikuje nazwę bazy przed zapisem i wycofuje transakcje. Kolejne uruchomienia mogą przydzielać inne ID. `PanelTest` sprawdza spójność danych demo, kalendarz, przełom roku, kodowanie danych w HTML, puste listy i kosztorysy z różnymi decyzjami klienta.
+Oba testy weryfikują nazwę bazy przed zapisem i wycofują transakcje. Kolejne uruchomienia mogą przydzielać inne ID. `PanelTest` sprawdza spójność danych demo, kalendarz, przełom roku, kodowanie danych w HTML, puste listy i kosztorysy z różnymi decyzjami klienta.
+
+Pierwsza próba w `ServiceRepositoryTest` obejmuje dodanie, odczyt, zmianę ceny i wyróżnienia oraz usunięcie usługi. Sprawdza też odrzucenie ujemnej ceny, zerowego czasu, powtórzonej nazwy i usuwania usługi powiązanej ze zleceniem. Druga próba potwierdza blokadę zajętego stanowiska, zwolnienie terminu po anulowaniu zlecenia i zachowanie historii statusów.
+
+Operacje zapisu dostępne są w `ServiceRepository` bez publicznych tras HTTP. Metoda `create()` zwraca nadane ID. Dla nieistniejącego ID `findById()` zwraca `null`, a `update()` i `delete()` zwracają `false`. Próba usunięcia używanej usługi powoduje `DatabaseException` z pierwotnym błędem PostgreSQL o kodzie `23503`.
