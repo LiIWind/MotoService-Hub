@@ -1,3 +1,4 @@
+<?php declare(strict_types=1); ?>
 <!doctype html>
 <html lang="pl">
 <head>
@@ -18,6 +19,7 @@
             <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false"><use href="/images/icons.svg#chevron-left"></use></svg>
         </a>
         <p class="visit-appbar__title">Wizyta <?= htmlspecialchars($visitNumber, ENT_QUOTES, 'UTF-8') ?></p>
+        <?php if (isset($logoutToken)) { require __DIR__ . '/partials/logout-form.html.php'; } ?>
         <?php $themeTogglePlace = 'visit-appbar'; require __DIR__ . '/partials/theme-toggle.html.php'; ?>
     </nav>
 

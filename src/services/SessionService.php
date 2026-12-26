@@ -58,6 +58,19 @@ final class SessionService
         $this->csrfToken();
     }
 
+    public function markRegistration(): void
+    {
+        $_SESSION['registered'] = true;
+    }
+
+    public function consumeRegistration(): bool
+    {
+        $registered = $_SESSION['registered'] ?? false;
+        unset($_SESSION['registered']);
+
+        return $registered;
+    }
+
     public function logout(): void
     {
         $_SESSION = [];

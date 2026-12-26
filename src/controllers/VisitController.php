@@ -6,9 +6,14 @@ namespace App\Controller;
 
 final class VisitController extends AppController
 {
+    public function __construct(private readonly ?string $logoutToken)
+    {
+    }
+
     public function index(): void
     {
         $this->render('visits', [
+            'logoutToken' => $this->logoutToken,
             'pageTitle' => 'Moje wizyty',
             'activeNav' => 'visits',
             'visitNumber' => 'MS-2481',

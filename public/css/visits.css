@@ -14,8 +14,7 @@
 }
 
 .visit-appbar {
-    display: grid;
-    grid-template-columns: 2.75rem 1fr 2.75rem;
+    display: flex;
     align-items: center;
     min-height: 3rem;
     padding-right: 0.25rem;
@@ -30,6 +29,7 @@
 }
 
 .visit-appbar__title {
+    flex: 1;
     margin: 0;
     font-size: var(--text-lead);
     font-weight: 600;

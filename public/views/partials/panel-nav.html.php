@@ -38,6 +38,7 @@ $currentLinkAttribute = ($isPanelSubpage ?? false) ? 'aria-current="true"' : 'ar
         <span class="panel__user-name"><?= htmlspecialchars($panelUserName, ENT_QUOTES, 'UTF-8') ?></span>
         <span class="panel__user-role"><?= htmlspecialchars($panelUserRole, ENT_QUOTES, 'UTF-8') ?></span>
     </p>
+    <?php if (isset($logoutToken)) { require __DIR__ . '/logout-form.html.php'; } ?>
     <?php $themeTogglePlace = 'panel-bar'; require __DIR__ . '/theme-toggle.html.php'; ?>
 </header>
 
@@ -69,6 +70,7 @@ $currentLinkAttribute = ($isPanelSubpage ?? false) ? 'aria-current="true"' : 'ar
                     </li>
                 <?php endforeach; ?>
             </ul>
+            <?php if (isset($logoutToken)) { require __DIR__ . '/logout-form.html.php'; } ?>
         </nav>
     </details>
     <p class="panel-appbar__title"><?= htmlspecialchars($panelScreenTitle, ENT_QUOTES, 'UTF-8') ?></p>

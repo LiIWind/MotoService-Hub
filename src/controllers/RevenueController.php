@@ -16,8 +16,10 @@ final class RevenueController extends PanelController
         'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień',
     ];
 
-    public function __construct(private readonly RevenueRepository $revenue)
-    {
+    public function __construct(
+        private readonly RevenueRepository $revenue,
+        private readonly ?string $logoutToken = null,
+    ) {
     }
 
     public function index(): void
@@ -29,6 +31,7 @@ final class RevenueController extends PanelController
         $chartMax = $this->chartMaximum(max(array_column($rows, 'amount')));
 
         $this->render('revenue', [
+            'logoutToken' => $this->logoutToken,
             'pageTitle' => 'Przychody i CRON',
             'activePanelLink' => 'revenue',
             ...self::ADMIN,

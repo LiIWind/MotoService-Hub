@@ -26,6 +26,7 @@ final class WorkshopController extends PanelController
         private readonly OpeningHoursRepository $openingHours,
         private readonly OrderRepository $orders,
         private readonly EstimateRepository $estimates,
+        private readonly ?string $logoutToken = null,
     ) {
     }
 
@@ -53,6 +54,7 @@ final class WorkshopController extends PanelController
         $weekday = mb_strtolower(self::WEEKDAYS[(int) $day->format('N')]);
 
         $this->render('board', [
+            'logoutToken' => $this->logoutToken,
             'pageTitle' => 'Tablica mechanika',
             'activePanelLink' => 'board',
             ...self::MECHANIC,

@@ -23,17 +23,7 @@
             <p class="auth__lead">Status naprawy, historia wizyt i rezerwacje w jednym miejscu.</p>
 
             <form class="auth__form" action="/login" method="post">
-                <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-                <div class="field">
-                    <label class="field__label" for="login-email">E-mail</label>
-                    <span class="field__box"><input class="field__input" id="login-email" type="email" name="email" autocomplete="email" required></span>
-                </div>
-
-                <div class="field">
-                    <label class="field__label" for="login-password">Hasło</label>
-                    <span class="field__box"><input class="field__input" id="login-password" type="password" name="password" autocomplete="current-password" required></span>
-                </div>
-
+                <?php require __DIR__ . '/partials/auth-fields.html.php'; ?>
                 <button class="button auth__submit" type="submit">Zaloguj się</button>
             </form>
 

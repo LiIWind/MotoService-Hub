@@ -752,8 +752,39 @@ html:not([data-theme]) .theme-toggle {
     max-width: 30rem;
 }
 
+.auth__notice,
 .auth__error {
+    grid-column: 1 / -1;
     margin: 0;
+    line-height: var(--leading-text);
+}
+
+.auth__notice {
+    padding: var(--space-md);
+    border-inline-start: var(--border-thick) solid var(--color-ink);
+    background: var(--color-raised);
+}
+
+.field__input[aria-invalid="true"] {
+    border-color: var(--color-negative);
+}
+
+.logout__button {
+    min-height: 2.75rem;
+    padding: 0 var(--space-xs);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.logout__button:hover {
+    text-decoration: underline;
+}
+
+.auth__error {
     color: var(--color-negative);
     font-weight: 600;
 }
@@ -1554,6 +1585,7 @@ html:not([data-theme]) .theme-toggle {
         width: 100%;
     }
 
+    .site-header .logout,
     .site-login {
         margin-left: auto;
     }
@@ -1567,6 +1599,7 @@ html:not([data-theme]) .theme-toggle {
     }
 
     /* Obok logo link logowania zepchnąłby telefon do kolejnego wiersza, więc schodzi pod nawigację */
+    .site-header .logout,
     .site-login {
         order: 4;
         margin-left: 0;

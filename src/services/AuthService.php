@@ -64,14 +64,27 @@ final class AuthService
         return $errors;
     }
 
+    /** @return array<string, string> */
+    public function loginErrors(string $email, string $password): array
+    {
+        $errors = [];
+        if (!$this->validEmail(trim($email, " \t\r\n"))) {
+            $errors['email'] = 'Podaj poprawny adres e-mail.';
+        }
+        if (!$this->validPassword($password)) {
+            $errors['password'] = 'Podaj hasło do 72 bajtów bez znaku NUL.';
+        }
+
+        return $errors;
+    }
+
     public function login(string $email, string $password): ?Identity
     {
-        $email = trim($email, " \t\r\n");
-        if (!$this->validEmail($email) || !$this->validPassword($password)) {
+        if ($this->loginErrors($email, $password)) {
             return null;
         }
 
-        $credentials = ($this->users)()->findCredentialsByEmail($email);
+        $credentials = ($this->users)()->findCredentialsByEmail(trim($email, " \t\r\n"));
         if ($credentials === null) {
             // Brak konta również wymaga kosztownego obliczenia hasha.
             password_hash($password, PASSWORD_DEFAULT);

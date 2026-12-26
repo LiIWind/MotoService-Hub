@@ -11,6 +11,15 @@ final class ErrorController extends AppController
         $this->renderNotFound();
     }
 
+    public function denied(int $status): void
+    {
+        http_response_code($status);
+        $this->render('denied', [
+            'pageTitle' => $status === 401 ? 'Wymagane logowanie' : 'Brak dostępu',
+            'status' => $status,
+        ]);
+    }
+
     public function unavailable(): void
     {
         http_response_code(503);
