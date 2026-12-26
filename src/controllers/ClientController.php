@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Car;
+use App\Model\Identity;
 use App\Model\Order;
 use App\Model\User;
 use App\Repository\CarRepository;
@@ -14,10 +15,13 @@ use App\Repository\UserRepository;
 final class ClientController extends PanelController
 {
     public function __construct(
+        Identity $identity,
+        string $logoutToken,
         private readonly UserRepository $users,
         private readonly CarRepository $cars,
         private readonly OrderRepository $orders,
     ) {
+        parent::__construct($identity, $logoutToken);
     }
 
     public function index(): void
@@ -51,7 +55,7 @@ final class ClientController extends PanelController
             'pageTitle' => $isOpen ? $client->getName() : 'Klienci',
             'activePanelLink' => 'clients',
             'isPanelSubpage' => $isOpen,
-            ...self::MECHANIC,
+            ...$this->panelUserData(),
             'panelScreenTitle' => $isOpen ? 'Klient' : 'Klienci',
             'isOpen' => $isOpen,
             'summary' => sprintf(

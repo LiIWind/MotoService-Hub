@@ -752,6 +752,7 @@ html:not([data-theme]) .theme-toggle {
     max-width: 30rem;
 }
 
+.demo-notice,
 .auth__notice,
 .auth__error {
     grid-column: 1 / -1;
@@ -759,6 +760,7 @@ html:not([data-theme]) .theme-toggle {
     line-height: var(--leading-text);
 }
 
+.demo-notice,
 .auth__notice {
     padding: var(--space-md);
     border-inline-start: var(--border-thick) solid var(--color-ink);
@@ -985,6 +987,8 @@ html:not([data-theme]) .theme-toggle {
     position: absolute;
     z-index: 2;
     top: 100%;
+    max-height: calc(100dvh - 4rem);
+    overflow-y: auto;
     right: var(--space-sm);
     left: var(--space-sm);
     padding: var(--space-sm);
@@ -992,6 +996,12 @@ html:not([data-theme]) .theme-toggle {
     border-radius: 0.75rem;
     background: var(--color-panel);
     box-shadow: var(--shadow-dropdown);
+}
+
+.panel-appbar__drop .panel__user {
+    margin-top: var(--space-sm);
+    padding: var(--space-sm) var(--space-xs);
+    border-top: 1px solid var(--color-edge);
 }
 
 .panel-appbar__drop .panel__link {
@@ -1088,6 +1098,7 @@ html:not([data-theme]) .theme-toggle {
 }
 
 .panel__user-name {
+    overflow-wrap: anywhere;
     grid-area: name;
     font-weight: 600;
 }

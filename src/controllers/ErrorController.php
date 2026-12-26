@@ -11,12 +11,13 @@ final class ErrorController extends AppController
         $this->renderNotFound();
     }
 
-    public function denied(int $status): void
+    public function denied(int $status, ?string $logoutToken): void
     {
         http_response_code($status);
         $this->render('denied', [
             'pageTitle' => $status === 401 ? 'Wymagane logowanie' : 'Brak dostępu',
             'status' => $status,
+            'logoutToken' => $logoutToken,
         ]);
     }
 

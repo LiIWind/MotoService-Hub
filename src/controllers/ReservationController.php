@@ -8,13 +8,18 @@ final class ReservationController extends AppController
 {
     private const SAMPLE_RESERVATION_ID = 1;
 
+    public function __construct(private readonly string $logoutToken)
+    {
+    }
+
     public function index(): void
     {
         $issueDescription = 'Piszczenie przy hamowaniu, szczególnie na mokrej nawierzchni. '
             . 'Od wczoraj świeci się kontrolka ABS.';
 
         $this->render('reservation-form', [
-            'pageTitle' => 'Rezerwacja wizyty',
+            'logoutToken' => $this->logoutToken,
+            'pageTitle' => 'Demo · Rezerwacja wizyty',
             'heading' => 'Hamulce we wtorek, 3 listopada',
             'reservation' => $this->sampleReservation(),
             'days' => [
@@ -66,7 +71,8 @@ final class ReservationController extends AppController
         }
 
         $this->render('reservation', [
-            'pageTitle' => 'Rezerwacja nr ' . $id,
+            'logoutToken' => $this->logoutToken,
+            'pageTitle' => 'Demo · Rezerwacja nr ' . $id,
             'reservationId' => $id,
             'reservation' => $this->sampleReservation(),
             'confirmation' => [

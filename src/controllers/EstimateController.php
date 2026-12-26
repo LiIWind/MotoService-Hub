@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Estimate;
+use App\Model\Identity;
 use App\Model\Order;
 use App\Repository\EstimateRepository;
 use App\Repository\OrderRepository;
@@ -41,9 +42,12 @@ final class EstimateController extends PanelController
     ];
 
     public function __construct(
+        Identity $identity,
+        string $logoutToken,
         private readonly OrderRepository $orders,
         private readonly EstimateRepository $estimates,
     ) {
+        parent::__construct($identity, $logoutToken);
     }
 
     public function index(): void
@@ -84,7 +88,7 @@ final class EstimateController extends PanelController
             'pageTitle' => $isOpen ? 'Kosztorys ' . $selected->getNumber() : 'Kosztorysy',
             'activePanelLink' => 'estimates',
             'isPanelSubpage' => $isOpen,
-            ...self::MECHANIC,
+            ...$this->panelUserData(),
             'panelScreenTitle' => $isOpen ? 'Kosztorys' : 'Kosztorysy',
             'isOpen' => $isOpen,
             'summary' => $this->summarize($groups),

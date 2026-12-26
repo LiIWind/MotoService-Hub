@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Identity;
 use App\Model\Order;
 use App\Repository\EstimateRepository;
 use App\Repository\OpeningHoursRepository;
@@ -22,12 +23,14 @@ final class WorkshopController extends PanelController
     ];
 
     public function __construct(
+        Identity $identity,
+        string $logoutToken,
         private readonly StationRepository $stations,
         private readonly OpeningHoursRepository $openingHours,
         private readonly OrderRepository $orders,
         private readonly EstimateRepository $estimates,
-        private readonly ?string $logoutToken = null,
     ) {
+        parent::__construct($identity, $logoutToken);
     }
 
     public function board(): void
@@ -43,24 +46,23 @@ final class WorkshopController extends PanelController
         $calendar = WorkshopCalendar::forDate($date, $this->openingHours->findAll());
         $day = $calendar?->getDay() ?? $date;
         $orders = $calendar === null ? [] : $this->orders->findForDay($day);
-        // Filtr prototypu korzysta z przykładowego mechanika z nagłówka do czasu wdrożenia sesji.
-        $mine = array_filter($orders, static fn (Order $order): bool =>
-            $order->getMechanicName() === self::MECHANIC['panelUserName']
+        $mechanic = $this->identity->getRole() === 'mechanic';
+        $mine = array_filter($orders, fn (Order $order): bool =>
+            $order->getMechanicId() === $this->identity->getId()
         );
-        $filter = ($_GET['mine'] ?? null) === '1' ? 'mine' : $this->requestedStatus();
+        $filter = $mechanic && ($_GET['mine'] ?? null) === '1' ? 'mine' : $this->requestedStatus();
         $visible = $filter === 'mine' ? $mine : $this->filterByStatus($orders, $filter);
         $selected = $this->selectOrder($visible);
         $details = $selected === null ? null : $this->orderDetails($selected, $day);
         $weekday = mb_strtolower(self::WEEKDAYS[(int) $day->format('N')]);
 
         $this->render('board', [
-            'logoutToken' => $this->logoutToken,
             'pageTitle' => 'Tablica mechanika',
             'activePanelLink' => 'board',
-            ...self::MECHANIC,
+            ...$this->panelUserData(),
             'panelScreenTitle' => 'Tablica · ' . mb_substr($weekday, 0, 2) . ' ' . $day->format('j.m'),
             'heading' => 'Tablica · ' . $weekday . ', ' . $day->format('j') . ' ' . self::MONTHS[(int) $day->format('n')],
-            'summary' => $calendar === null ? '' : $this->summary($orders, $details),
+            'summary' => $calendar === null ? '' : $this->summary($filter === 'mine' ? $visible : $orders, $details),
             'statusLabels' => self::STATUS_LABELS,
             'timelineHours' => $calendar?->hourLabels() ?? [],
             'hoursLabel' => $calendar?->hoursLabel(),
@@ -138,12 +140,16 @@ final class WorkshopController extends PanelController
             }
         }
 
+        if ($this->identity->getRole() !== 'mechanic') {
+            return $filters;
+        }
+
         $filters['mine'] = [
             'label' => 'Moje',
             'count' => $mineCount,
             'url' => $url . '&mine=1',
             'current' => $current === 'mine',
-            'visibility' => $current === 'mine' ? 'all' : 'phone',
+            'visibility' => 'all',
         ];
 
         return $filters;

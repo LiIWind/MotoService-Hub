@@ -14,6 +14,7 @@ use App\Controller\VisitController;
 use App\Controller\WorkshopController;
 use App\Database;
 use App\DatabaseException;
+use App\Model\Identity;
 use App\Repository\CarRepository;
 use App\Repository\EstimateRepository;
 use App\Repository\OpeningHoursRepository;
@@ -25,6 +26,7 @@ use App\Repository\UserRepository;
 use App\Routing;
 use App\Service\AccessDenied;
 use App\Service\AuthService;
+use App\Service\AuthorizationService;
 use App\Service\SessionService;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
@@ -37,41 +39,41 @@ $database = static function (): PDO {
 };
 $auth = new AuthService(static fn () => new UserRepository($database()), $session);
 
-$logoutToken = static fn (): ?string => $auth->currentUser() === null ? null : $session->csrfToken();
+$authorization = new AuthorizationService();
+$access = static fn (string $area): Identity => $authorization->requireAccess($auth->currentUser(), $area);
+$clientToken = static function () use ($access, $session): string {
+    $access('client');
+
+    return $session->csrfToken();
+};
 
 $routing = new Routing([
-    VisitController::class => static fn () => new VisitController($logoutToken()),
     SecurityController::class => static fn () => new SecurityController($auth, $session),
     DefaultController::class => static fn () => new DefaultController(
-        new ServiceRepository($database()),
+        new ServiceRepository($database()), $auth->currentUser(), $session->csrfToken(),
     ),
+    VisitController::class => static fn () => new VisitController($clientToken()),
+    ReservationController::class => static fn () => new ReservationController($clientToken()),
     OrderController::class => static fn () => new OrderController(
+        $access('panel'), $session->csrfToken(),
         new OrderRepository($database()),
     ),
-    ClientController::class => static function () use ($database): ClientController {
-        $pdo = $database();
-
-        return new ClientController(new UserRepository($pdo), new CarRepository($pdo), new OrderRepository($pdo));
-    },
-    EstimateController::class => static function () use ($database): EstimateController {
-        $pdo = $database();
-
-        return new EstimateController(new OrderRepository($pdo), new EstimateRepository($pdo));
-    },
-    WorkshopController::class => static function () use ($database, $logoutToken): WorkshopController {
-        $pdo = $database();
-
-        return new WorkshopController(
-            new StationRepository($pdo),
-            new OpeningHoursRepository($pdo),
-            new OrderRepository($pdo),
-            new EstimateRepository($pdo),
-            $logoutToken(),
-        );
-    },
+    ClientController::class => static fn () => new ClientController(
+        $access('panel'), $session->csrfToken(),
+        new UserRepository($database()), new CarRepository($database()), new OrderRepository($database()),
+    ),
+    EstimateController::class => static fn () => new EstimateController(
+        $access('panel'), $session->csrfToken(),
+        new OrderRepository($database()), new EstimateRepository($database()),
+    ),
+    WorkshopController::class => static fn () => new WorkshopController(
+        $access('panel'), $session->csrfToken(),
+        new StationRepository($database()), new OpeningHoursRepository($database()),
+        new OrderRepository($database()), new EstimateRepository($database()),
+    ),
     RevenueController::class => static fn () => new RevenueController(
+        $access('revenue'), $session->csrfToken(),
         new RevenueRepository($database()),
-        $logoutToken(),
     ),
 ]);
 
@@ -93,9 +95,6 @@ $routing->get('/revenue', RevenueController::class, 'index');
 $routing->get('/', DefaultController::class, 'index');
 
 try {
-    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-        $auth->currentUser();
-    }
     $routeFound = $routing->dispatch(
         $_SERVER['REQUEST_METHOD'],
         $_SERVER['REQUEST_URI'],
@@ -105,7 +104,10 @@ try {
         (new ErrorController())->notFound();
     }
 } catch (AccessDenied $exception) {
-    (new ErrorController())->denied($exception->getCode());
+    (new ErrorController())->denied(
+        $exception->getCode(),
+        $session->userId() === null ? null : $session->csrfToken(),
+    );
 } catch (DatabaseException $exception) {
     error_log($exception->getMessage());
     (new ErrorController())->unavailable();

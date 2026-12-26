@@ -1,3 +1,4 @@
+<?php declare(strict_types=1); ?>
 <!doctype html>
 <html lang="pl">
 <head>
@@ -13,6 +14,7 @@
     <?php require __DIR__ . '/partials/client-header.html.php'; ?>
 
     <main class="site-main">
+        <p class="demo-notice">Wersja demonstracyjna. Rezerwacja jest przykładowa. Nie zapisujemy danych ani nie wysyłamy e-maili.</p>
         <h1 class="page-title"><?= htmlspecialchars($heading, ENT_QUOTES, 'UTF-8') ?></h1>
 
         <?php $currentStep = 2; require __DIR__ . '/partials/reservation-steps.html.php'; ?>

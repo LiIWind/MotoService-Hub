@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Identity;
 use App\Model\MonthlyRevenue;
 use App\Repository\RevenueRepository;
 use DateTimeImmutable;
@@ -17,9 +18,11 @@ final class RevenueController extends PanelController
     ];
 
     public function __construct(
+        Identity $identity,
+        string $logoutToken,
         private readonly RevenueRepository $revenue,
-        private readonly ?string $logoutToken = null,
     ) {
+        parent::__construct($identity, $logoutToken);
     }
 
     public function index(): void
@@ -31,10 +34,9 @@ final class RevenueController extends PanelController
         $chartMax = $this->chartMaximum(max(array_column($rows, 'amount')));
 
         $this->render('revenue', [
-            'logoutToken' => $this->logoutToken,
             'pageTitle' => 'Przychody i CRON',
             'activePanelLink' => 'revenue',
-            ...self::ADMIN,
+            ...$this->panelUserData(),
             'panelScreenTitle' => 'Przychody',
             'period' => $this->monthLabel($months[0]) . ' – ' . $this->monthLabel($current),
             'updatedAt' => $now->format('d.m.Y, H:i'),

@@ -8,7 +8,9 @@
         <ul>
             <li><a href="/#uslugi">Usługi i ceny</a></li>
             <li><a href="/#tablica"<?= ($activeNav ?? '') === 'board' ? ' aria-current="true"' : '' ?>>Tablica stanowisk</a></li>
-            <li><a href="/visits"<?= ($activeNav ?? '') === 'visits' ? ' aria-current="page"' : '' ?>>Moje wizyty</a></li>
+            <?php if (isset($logoutToken, $activeNav)): ?>
+                <li><a href="/visits"<?= ($activeNav ?? '') === 'visits' ? ' aria-current="page"' : '' ?>>Moje wizyty</a></li>
+            <?php endif; ?>
         </ul>
     </nav>
     <?php if (isset($logoutToken)): ?>

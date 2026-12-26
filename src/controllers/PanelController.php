@@ -4,26 +4,13 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Identity;
 use App\Model\Order;
+use App\Service\AuthorizationService;
 
 // Wspólna część kontrolerów panelu warsztatu: zalogowana osoba, nazwy statusów i zapis danych zlecenia dla widoków.
 abstract class PanelController extends AppController
 {
-    // Przykładowe osoby z prototypu w Figmie, dopóki nie ma logowania.
-    protected const MECHANIC = [
-        'panelUserName' => 'Marek Nowak',
-        'panelUserRole' => 'mechanik',
-        'panelUserInitials' => 'MN',
-        'panelUserKind' => 'mechanic',
-    ];
-
-    protected const ADMIN = [
-        'panelUserName' => 'Eva Adamczyk',
-        'panelUserRole' => 'administrator',
-        'panelUserInitials' => 'EA',
-        'panelUserKind' => 'admin',
-    ];
-
     protected const STATUS_LABELS = [
         'in_progress' => 'W trakcie',
         'waiting' => 'Czeka na klienta',
@@ -49,6 +36,29 @@ abstract class PanelController extends AppController
         1 => 'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca',
         'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia',
     ];
+
+    public function __construct(protected readonly Identity $identity, private readonly string $logoutToken)
+    {
+    }
+
+    protected function panelUserData(): array
+    {
+        $parts = preg_split('/\s+/u', trim($this->identity->getName()));
+        $initials = mb_substr($parts[0], 0, 1);
+        if (count($parts) > 1) {
+            $initials .= mb_substr(end($parts), 0, 1);
+        }
+        $admin = AuthorizationService::canViewRevenue($this->identity);
+
+        return [
+            'panelUserName' => $this->identity->getName(),
+            'panelUserRole' => $admin ? 'administrator' : 'mechanik',
+            'panelUserInitials' => mb_strtoupper($initials),
+            'panelUserKind' => $this->identity->getRole(),
+            'canViewRevenue' => $admin,
+            'logoutToken' => $this->logoutToken,
+        ];
+    }
 
     // Parametr może przyjść jako tablica (?status[]=x), więc najpierw sprawdzany jest typ. Nieznana wartość = wszystkie.
     protected function requestedStatus(): ?string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Identity;
 use App\Model\Order;
 use App\Repository\OrderRepository;
 use DateTimeImmutable;
@@ -11,8 +12,12 @@ use DateTimeZone;
 
 final class OrderController extends PanelController
 {
-    public function __construct(private readonly OrderRepository $orders)
-    {
+    public function __construct(
+        Identity $identity,
+        string $logoutToken,
+        private readonly OrderRepository $orders,
+    ) {
+        parent::__construct($identity, $logoutToken);
     }
 
     public function index(): void
@@ -24,7 +29,7 @@ final class OrderController extends PanelController
         $this->render('orders', [
             'pageTitle' => 'Zlecenia',
             'activePanelLink' => 'orders',
-            ...self::MECHANIC,
+            ...$this->panelUserData(),
             'panelScreenTitle' => 'Zlecenia',
             'summary' => $this->summarize($orders, $today),
             'orderFilters' => $this->statusFilters($orders, $status, '/orders'),

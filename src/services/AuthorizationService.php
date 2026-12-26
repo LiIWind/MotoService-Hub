@@ -8,17 +8,17 @@ use App\Model\Identity;
 
 final class AuthorizationService
 {
-    public function canViewVisits(Identity $user): bool
+    public static function canViewVisits(Identity $user): bool
     {
         return $user->getRole() === 'client';
     }
 
-    public function canViewPanel(Identity $user): bool
+    public static function canViewPanel(Identity $user): bool
     {
         return in_array($user->getRole(), ['mechanic', 'admin'], true);
     }
 
-    public function canViewRevenue(Identity $user): bool
+    public static function canViewRevenue(Identity $user): bool
     {
         return $user->getRole() === 'admin';
     }
@@ -30,9 +30,9 @@ final class AuthorizationService
         }
 
         $allowed = match ($area) {
-            'client' => $this->canViewVisits($user),
-            'panel' => $this->canViewPanel($user),
-            'revenue' => $this->canViewRevenue($user),
+            'client' => self::canViewVisits($user),
+            'panel' => self::canViewPanel($user),
+            'revenue' => self::canViewRevenue($user),
             default => false,
         };
         if (!$allowed) {
