@@ -63,6 +63,31 @@ final class SessionService
         $_SESSION['registered'] = true;
     }
 
+    // Po konflikcie GET zmienia dzień wizyty. Opis zostaje po stronie serwera.
+    public function rememberIssue(int $carId, int $serviceId, string $issue): string
+    {
+        $key = bin2hex(random_bytes(16));
+        $_SESSION['reservationRetry'] = compact('key', 'carId', 'serviceId', 'issue');
+
+        return $key;
+    }
+
+    public function previousIssue(string $key, int $carId, int $serviceId): ?string
+    {
+        $retry = $_SESSION['reservationRetry'] ?? null;
+        if ($retry === null || $retry['carId'] !== $carId || $retry['serviceId'] !== $serviceId
+            || !hash_equals($retry['key'], $key)) {
+            return null;
+        }
+
+        return $retry['issue'];
+    }
+
+    public function forgetIssue(): void
+    {
+        unset($_SESSION['reservationRetry']);
+    }
+
     public function consumeRegistration(): bool
     {
         $registered = $_SESSION['registered'] ?? false;

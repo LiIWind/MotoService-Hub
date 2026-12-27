@@ -4,134 +4,252 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Car;
+use App\Model\Identity;
+use App\Model\ReservationRequest;
+use App\Model\Service;
+use App\Repository\CarRepository;
+use App\Repository\OrderRepository;
+use App\Repository\ServiceRepository;
+use App\Service\AvailabilityService;
+use App\Service\CarService;
+use App\Service\ClientRequestException;
+use App\Service\ReservationService;
+use App\Service\SessionService;
+use App\VisitProgress;
+use Closure;
+use DateTimeImmutable;
+
 final class ReservationController extends AppController
 {
-    private const SAMPLE_RESERVATION_ID = 1;
-
-    public function __construct(private readonly string $logoutToken)
-    {
+    public function __construct(
+        private readonly Identity $client,
+        private readonly SessionService $session,
+        private readonly OrderRepository $orders,
+        private readonly ServiceRepository $services,
+        private readonly CarRepository $cars,
+        private readonly CarService $carService,
+        private readonly AvailabilityService $availability,
+        private readonly Closure $clock,
+        private readonly ReservationService $booking,
+    ) {
     }
 
     public function index(): void
     {
-        $issueDescription = 'Piszczenie przy hamowaniu, szczególnie na mokrej nawierzchni. '
-            . 'Od wczoraj świeci się kontrolka ABS.';
+        try {
+            $this->renderForm($_GET);
+        } catch (ClientRequestException $error) {
+            $this->renderNotFound();
+        }
+    }
 
+    public function addCar(): void
+    {
+        $this->session->verifyCsrfToken($_POST['csrfToken'] ?? null);
+        $fields = array_intersect_key($_POST, array_flip(['plate', 'make', 'model', 'productionYear', 'mileage']));
+        $context = [];
+        try {
+            if (array_key_exists('serviceId', $_POST)) {
+                $id = $this->positiveId($_POST['serviceId']);
+                if ($id === null || $this->services->findById($id) === null) {
+                    throw new ClientRequestException(422, ['serviceId' => 'Wybierz usługę ponownie.']);
+                }
+                $context['serviceId'] = (string) $id;
+            }
+            if (array_key_exists('day', $_POST)) {
+                $day = $_POST['day'];
+                if (!is_string($day) || !isset($this->availability->days(($this->clock)())[$day])) {
+                    throw new ClientRequestException(422, ['day' => 'Wybierz ponownie dzień wizyty.']);
+                }
+                $context['day'] = $day;
+            }
+            $carId = $this->carService->add($this->client, $fields);
+            $this->redirect('/reservation?' . http_build_query(['carId' => $carId] + $context));
+        } catch (ClientRequestException $error) {
+            http_response_code($error->getCode());
+            $this->renderForm($context, array_filter($fields, 'is_string'), $error->getErrors());
+        }
+    }
+
+    public function store(): void
+    {
+        $this->session->verifyCsrfToken($_POST['csrfToken'] ?? null);
+        $fields = array_intersect_key($_POST, array_flip(['carId', 'serviceId', 'day', 'time', 'description']));
+        $accepted = ($_POST['termsAccepted'] ?? null) === '1';
+
+        try {
+            $request = $this->bookingRequest($fields, $accepted);
+            $id = $this->booking->book($this->client, $request);
+            $this->session->forgetIssue();
+            $this->redirect('/reservation/' . $id);
+        } catch (ClientRequestException $error) {
+            if ($error->getCode() === 404) {
+                $this->renderNotFound();
+
+                return;
+            }
+            http_response_code($error->getCode());
+            if ($error->getCode() === 409 && $request->getDescription() !== '') {
+                $fields['retry'] = $this->session->rememberIssue(
+                    $request->getCarId(), $request->getServiceId(), $request->getDescription(),
+                );
+            }
+            $this->renderForm(
+                array_filter($fields, 'is_string'),
+                bookingErrors: $error->getErrors(),
+                accepted: $accepted,
+            );
+        }
+    }
+
+    private function bookingRequest(array $fields, bool $accepted): ReservationRequest
+    {
+        $carId = $this->positiveId($fields['carId'] ?? null);
+        $serviceId = $this->positiveId($fields['serviceId'] ?? null);
+        $errors = [];
+        if ($carId === null) {
+            $errors['carId'] = 'Wybierz pojazd.';
+        }
+        if ($serviceId === null) {
+            $errors['serviceId'] = 'Wybierz usługę.';
+        }
+        foreach (['day', 'time', 'description'] as $name) {
+            if (!is_string($fields[$name] ?? '')) {
+                $errors[$name] = 'Podaj pojedynczą wartość.';
+            }
+        }
+        if ($errors !== []) {
+            throw new ClientRequestException(422, $errors);
+        }
+
+        return new ReservationRequest(
+            $carId, $serviceId, $fields['day'] ?? '', $fields['time'] ?? '', $fields['description'] ?? '', $accepted,
+        );
+    }
+
+    private function renderForm(
+        array $query,
+        array $values = [],
+        array $errors = [],
+        array $bookingErrors = [],
+        bool $accepted = false,
+    ): void {
+        $now = ($this->clock)();
+        $services = $this->services->findAll();
+        $cars = $this->cars->findByOwnerId($this->client->getId());
+        $service = $this->selection($services, $query, 'serviceId', $bookingErrors !== []);
+        $car = $this->selection($cars, $query, 'carId', $bookingErrors !== []);
+        $canChooseTime = $service !== null && $car !== null;
+        $retry = $query['retry'] ?? null;
+        $previousIssue = $canChooseTime && is_string($retry)
+            ? $this->session->previousIssue($retry, $car->getId(), $service->getId()) : null;
+        $slots = $canChooseTime
+            ? $this->availability->slots($service, $car->getId(), $now)
+            : array_fill_keys(array_keys($this->availability->days($now)), []);
+
+        if ($bookingErrors !== []) {
+            // Po odrzuceniu POST zachowujemy tylko wybory pasujące do aktualnej listy.
+            if (!isset($slots[$query['day'] ?? ''])) {
+                unset($query['day'], $query['time']);
+            }
+            if (isset($bookingErrors['time']) || !ReservationService::validTime($query['time'] ?? '')) {
+                unset($query['time']);
+            }
+        }
         $this->render('reservation-form', [
-            'logoutToken' => $this->logoutToken,
-            'pageTitle' => 'Demo · Rezerwacja wizyty',
-            'heading' => 'Hamulce we wtorek, 3 listopada',
-            'reservation' => $this->sampleReservation(),
-            'days' => [
-                ['date' => '2026-11-02', 'label' => 'Pn 2', 'availability' => '3 wolne', 'free' => true, 'selected' => false],
-                ['date' => '2026-11-03', 'label' => 'Wt 3', 'availability' => '4 wolne', 'free' => true, 'selected' => true],
-                ['date' => '2026-11-04', 'label' => 'Śr 4', 'availability' => 'brak', 'free' => false, 'selected' => false],
-                ['date' => '2026-11-05', 'label' => 'Cz 5', 'availability' => '6 wolnych', 'free' => true, 'selected' => false],
-                ['date' => '2026-11-06', 'label' => 'Pt 6', 'availability' => '2 wolne', 'free' => true, 'selected' => false],
-                ['date' => '2026-11-07', 'label' => 'Sob 7', 'availability' => '1 wolna', 'free' => true, 'selected' => false],
-            ],
-            'timeSlots' => [
-                ['time' => '7:00', 'status' => 'zajęte', 'free' => false, 'selected' => false],
-                ['time' => '8:00', 'status' => 'wolne', 'free' => true, 'selected' => false],
-                ['time' => '9:00', 'status' => 'do 11:00', 'free' => true, 'selected' => true],
-                ['time' => '10:00', 'status' => 'zajęte', 'free' => false, 'selected' => false],
-                ['time' => '11:00', 'status' => 'zajęte', 'free' => false, 'selected' => false],
-                ['time' => '12:00', 'status' => 'wolne', 'free' => true, 'selected' => false],
-                ['time' => '13:00', 'status' => 'wolne', 'free' => true, 'selected' => false],
-                ['time' => '14:00', 'status' => 'zajęte', 'free' => false, 'selected' => false],
-                ['time' => '15:00', 'status' => 'zajęte', 'free' => false, 'selected' => false],
-                ['time' => '16:00', 'status' => 'zajęte', 'free' => false, 'selected' => false],
-            ],
-            'photos' => [
-                [
-                    'src' => '/images/issue-lift.jpg',
-                    'alt' => 'Zawieszenie auta na podnośniku',
-                    'name' => 'IMG_4021.jpg',
-                    'size' => '2,1 MB',
-                ],
-                [
-                    'src' => '/images/issue-mechanic.jpg',
-                    'alt' => 'Mechanik przy aucie na hali',
-                    'name' => 'IMG_4022.jpg',
-                    'size' => '1,8 MB',
-                ],
-            ],
-            'issueDescription' => $issueDescription,
-            'issueLength' => mb_strlen($issueDescription),
+            'pageTitle' => 'Rezerwacja wizyty',
             'activeNav' => 'board',
-        ]);
+            'logoutToken' => $this->session->csrfToken(),
+            'services' => $services,
+            'cars' => $cars,
+            'service' => $service,
+            'car' => $car,
+            'price' => $service ? $this->formatMoney($service->getBasePriceInGrosze()) : null,
+            'bookingErrors' => $bookingErrors,
+            'retry' => $previousIssue !== null ? $retry : null,
+            'description' => $bookingErrors ? ($query['description'] ?? '') : ($previousIssue ?? ''),
+            'accepted' => $accepted,
+            'carValues' => $values,
+            'carErrors' => $errors,
+        ] + $this->schedule($slots, $query, $canChooseTime, $now));
+    }
+
+    /** @param list<Service>|list<Car> $items */
+    private function selection(array $items, array $query, string $key, bool $recover): Service|Car|null
+    {
+        if (!array_key_exists($key, $query)) {
+            return $items[0] ?? null;
+        }
+        $id = $this->positiveId($query[$key]);
+        foreach ($items as $item) {
+            if ($item->getId() === $id) {
+                return $item;
+            }
+        }
+
+        if ($recover) {
+            return $items[0] ?? null;
+        }
+        throw new ClientRequestException(404);
+    }
+
+    private function schedule(array $slots, array $query, bool $canChooseTime, DateTimeImmutable $now): array
+    {
+        $day = $canChooseTime ? (array_key_first(array_filter($slots)) ?? array_key_first($slots)) : null;
+        if (array_key_exists('day', $query)) {
+            $day = $query['day'];
+            if (!is_string($day) || !isset($slots[$day])) {
+                throw new ClientRequestException(404);
+            }
+        }
+        $hint = $query['time'] ?? null;
+        if ($hint !== null && (!is_string($hint) || !ReservationService::validTime($hint))) {
+            throw new ClientRequestException(404);
+        }
+
+        $days = [];
+        foreach ($slots as $date => $choices) {
+            $localDate = $now->modify($date);
+            $days[$date] = [
+                'label' => $localDate->format('d.m.Y'),
+                'weekday' => ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sob', 'Nd'][(int) $localDate->format('N') - 1],
+                'count' => $this->pluralize(count($choices), 'termin', 'terminy', 'terminów'),
+            ];
+        }
+        $times = [];
+        foreach ($slots[$day] ?? [] as $slot) {
+            $times[$slot->getStart()->format('H:i')] = $slot->getEnd()->format('H:i');
+        }
+
+        return [
+            'days' => $days,
+            'day' => $day,
+            'times' => $times,
+            'hint' => $hint,
+            'unavailableHint' => $hint !== null && !isset($times[$hint]),
+        ];
     }
 
     public function show(int $id): void
     {
-        if ($id !== self::SAMPLE_RESERVATION_ID) {
+        $clientId = $this->client->getId();
+        $order = $this->orders->findByIdForClient($id, $clientId);
+        if ($order === null) {
             $this->renderNotFound();
 
             return;
         }
 
+        $service = $this->services->findById($order->getServiceId());
         $this->render('reservation', [
-            'logoutToken' => $this->logoutToken,
-            'pageTitle' => 'Demo · Rezerwacja nr ' . $id,
-            'reservationId' => $id,
-            'reservation' => $this->sampleReservation(),
-            'confirmation' => [
-                'deadline' => 'niedzieli, 14:05',
-                'deadlineDatetime' => '2026-11-01T14:05',
-                'startHour' => '9:00',
-            ],
-            'statusSteps' => $this->sampleStatusSteps(),
-            'activeNav' => 'board',
+            'logoutToken' => $this->session->csrfToken(),
+            'pageTitle' => 'Rezerwacja ' . $order->getNumber(),
+            'reservation' => VisitProgress::summary($order),
+            'issue' => $order->getIssue(),
+            'price' => $service === null ? null : $this->formatMoney($service->getBasePriceInGrosze()),
+            'statusSteps' => VisitProgress::steps($order, $this->orders->findStatusHistory($id, $clientId)),
+            'activeNav' => 'visits',
         ]);
-    }
-
-    // Przykładowe dane z prototypu w Figmie, dopóki nie powstanie warstwa modelu.
-    private function sampleReservation(): array
-    {
-        return [
-            'service' => 'Hamulce: klocki przód',
-            'serviceDetails' => 'ok. 90 min · od 320 zł · podnośnik kolumnowy',
-            'vehicle' => 'Toyota Corolla 1.8 Hybrid',
-            'vehicleDetails' => 'KR 4X21B · 2019 · 84 210 km',
-            'vehicleShort' => 'Toyota Corolla · KR 4X21B',
-            'term' => 'wtorek 3.11, 9:00–11:00',
-            'termHours' => '9:00–11:00',
-            'termDay' => 'wtorek, 3 listopada',
-            'termDatetime' => '2026-11-03T09:00',
-            'workstation' => '2, podnośnik kolumnowy',
-            'photoCount' => '2 pliki',
-            'estimatedCost' => 'od 320 zł',
-        ];
-    }
-
-    // Etapy tuż po wysłaniu formularza; te same cztery etapy w dniu naprawy pokazują Moje wizyty.
-    private function sampleStatusSteps(): array
-    {
-        return [
-            [
-                'title' => 'Przyjęte',
-                'detail' => 'sob 31.10, 14:05',
-                'detailShort' => 'sob 14:05',
-                'current' => true,
-            ],
-            [
-                'title' => 'Potwierdzone',
-                'detail' => 'gdy klikniesz link z e-maila',
-                'detailShort' => 'po kliknięciu linku',
-                'current' => false,
-            ],
-            [
-                'title' => 'W trakcie',
-                'detail' => 'wt 3.11 od 9:00, stanowisko 2',
-                'detailShort' => 'wt 3.11 od 9:00',
-                'current' => false,
-            ],
-            [
-                'title' => 'Gotowe do odbioru',
-                'detail' => 'e-mail z kosztorysem i godziną odbioru',
-                'detailShort' => 'damy znać e-mailem',
-                'current' => false,
-            ],
-        ];
     }
 }

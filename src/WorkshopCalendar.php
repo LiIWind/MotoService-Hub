@@ -45,6 +45,16 @@ final class WorkshopCalendar
         return $this->day;
     }
 
+    public function getOpensAt(): DateTimeImmutable
+    {
+        return $this->opensAt;
+    }
+
+    public function getClosesAt(): DateTimeImmutable
+    {
+        return $this->closesAt;
+    }
+
     /** @return list<string> */
     public function hourLabels(): array
     {

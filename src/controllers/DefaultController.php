@@ -8,6 +8,8 @@ use App\Model\Identity;
 use App\Model\Service;
 use App\Repository\ServiceRepository;
 use App\Service\AuthorizationService;
+use App\Service\AvailabilityService;
+use DateTimeImmutable;
 
 final class DefaultController extends AppController
 {
@@ -23,42 +25,63 @@ final class DefaultController extends AppController
     // Miejsce w arkuszu zdjęć, w którym widok wstawia tekst powitalny zamiast kadru.
     private const INTRO = 'intro';
 
-    // Godziny pracy warsztatu na tablicy stanowisk: pierwsza godzina i liczba godzinnych pól w dniu.
-    private const OPENING_HOUR = 7;
-    private const BOARD_HOURS = 11;
-
+    private const BOARD_DAYS = 4;
     private const FEATURED_LIMIT = 5;
 
     public function __construct(
         private readonly ServiceRepository $serviceRepository,
         private readonly ?Identity $identity,
         private readonly string $csrfToken,
+        private readonly AvailabilityService $availability,
+        private readonly DateTimeImmutable $now,
     ) {
     }
 
     public function index(): void
     {
-        $stations = $this->stations();
+        $days = array_slice($this->availability->days($this->now), 0, self::BOARD_DAYS, true);
+        $requested = $_GET['date'] ?? null;
+        $date = is_string($requested) && isset($days[$requested]) ? $requested : array_key_first($days);
+        $calendar = $days[$date] ?? null;
+        $board = $calendar === null
+            ? ['boardHours' => [], 'stations' => [], 'freeHours' => 0]
+            : $this->availability->publicBoard($calendar, $this->now);
+        $tabs = [];
+        foreach ($days as $key => $day) {
+            $weekday = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sob', 'Nd'][(int) $day->getDay()->format('N') - 1];
+            $tabs[] = [
+                'label' => $weekday . ' ' . $day->getDay()->format('d.m'),
+                'url' => '/?date=' . $key . '#tablica',
+                'current' => $key === $date,
+            ];
+        }
         $services = $this->serviceRepository->findFeatured(self::FEATURED_LIMIT);
         $serviceCount = $this->serviceRepository->countAll();
 
         $staff = $this->identity !== null && AuthorizationService::canViewPanel($this->identity);
-        $this->render('home', [
+        $reservationUrl = $this->identity === null ? '/login' : '/reservation';
+        if ($staff) {
+            $reservationUrl = '/board' . ($date === null ? '' : '?date=' . $date);
+        }
+        $timeUrls = [];
+        foreach ($board['boardHours'] as $hour) {
+            $time = str_pad($hour, 5, '0', STR_PAD_LEFT);
+            $timeUrls[$time] = $this->reservationLink($reservationUrl, ['day' => $date, 'time' => $time]);
+        }
+
+        $this->render('home', $board + [
+            'tabs' => $tabs,
+            'boardDate' => $calendar?->getDay()->format('d.m.Y'),
+            'openingHours' => $calendar?->hoursLabel(),
+            'timeUrls' => $timeUrls,
             'staff' => $staff,
             'logoutToken' => $this->identity === null ? null : $this->csrfToken,
-            'reservationUrl' => $staff ? '/board' : ($this->identity === null ? '/login' : '/reservation'),
+            'reservationUrl' => $reservationUrl,
             'statusUrl' => $staff ? '/orders' : ($this->identity === null ? '/login' : '/visits'),
             'pageTitle' => 'MotoService Hub',
             'photoColumns' => $this->photoColumns(),
             'photoStrip' => $this->photoStrip(),
-            'boardHours' => array_map(
-                fn (int $hour): string => $this->hourLabel($hour),
-                range(self::OPENING_HOUR, self::OPENING_HOUR + self::BOARD_HOURS - 1),
-            ),
-            'stations' => $stations,
-            'freeHours' => $this->countFreeHours($stations),
-            'serviceCards' => array_map($this->serviceCard(...), $services),
-            'openCard' => isset($services[3]) ? 3 : 0,
+            'serviceCards' => array_map(fn (Service $service): array => $this->serviceCard($service, $reservationUrl), $services),
             'serviceCountLabel' => $this->pluralize($serviceCount, 'usługa', 'usługi', 'usług'),
         ]);
     }
@@ -110,21 +133,22 @@ final class DefaultController extends AppController
         return $strip;
     }
 
-    private function serviceCard(Service $service): array
+    private function reservationLink(string $url, array $parameters): string
     {
-        $station = match ($service->getStationType()) {
-            'lift' => 'podnośnik kolumnowy',
-            'alignment' => 'geometria kół',
-            'tyres' => 'opony i diagnostyka',
-        };
+        return $url === '/reservation' ? $url . '?' . http_build_query($parameters) : $url;
+    }
 
+    private function serviceCard(Service $service, string $reservationUrl): array
+    {
         return [
-            'service' => $service,
+            'name' => $service->getName(),
+            'description' => preg_split('/(?<=\.)\s+/u', $service->getDescription(), 2)[0],
+            'url' => $this->reservationLink($reservationUrl, ['serviceId' => $service->getId()]),
             'details' => sprintf(
                 'od %s · %d min · %s',
                 $this->formatMoney($service->getBasePriceInGrosze(), showZeroGrosze: false),
                 $service->getDurationMinutes(),
-                $station,
+                AvailabilityService::equipmentName($service->getStationType()),
             ),
         ];
     }
@@ -132,90 +156,5 @@ final class DefaultController extends AppController
     private function frame(string $photo, string $caption, string $size, string $tone): array
     {
         return self::PHOTOS[$photo] + ['caption' => $caption, 'size' => $size, 'tone' => $tone];
-    }
-
-    // Tablica stanowisk na wtorek z prototypu. Każde stanowisko to bloki po kolei od otwarcia: zlecenie (busy),
-    // termin wybrany przez klienta (selected) albo wolne godziny (free); długości bloków sumują się do BOARD_HOURS.
-    private function stations(): array
-    {
-        return [
-            $this->station('Stanowisko 1', 'podnośnik kolumnowy', [
-                $this->busy(5, 'KWI 5520', 'Rozrząd'),
-                $this->free(2),
-                $this->busy(3, 'KR 1PL86', 'Sprzęgło'),
-                $this->free(1),
-            ]),
-            $this->station('Stanowisko 2', 'podnośnik kolumnowy', [
-                $this->busy(1, 'KR 7T331', 'Olej'),
-                $this->free(1),
-                ['status' => 'selected', 'hours' => 2],
-                $this->busy(2, 'KRA 22041', 'Klimatyzacja'),
-                $this->free(2),
-                $this->busy(3, 'KR 3MN10', 'Amortyzatory'),
-            ]),
-            $this->station('Stanowisko 3', 'geometria kół', [
-                $this->free(1),
-                $this->busy(1, 'KR 9LM02', 'Geometria'),
-                $this->free(3),
-                $this->busy(1, 'KMY 0591', 'Geometria'),
-                $this->free(5),
-            ]),
-            $this->station('Stanowisko 4', 'opony i diagnostyka', [
-                $this->busy(2, 'KR 8HH20', 'Opony'),
-                $this->free(1),
-                $this->busy(1, 'KWI 1203', 'Diagnostyka'),
-                $this->free(7),
-            ]),
-        ];
-    }
-
-    // Rozkłada bloki na pola tablicy z godziną początku i końca. Wolny blok dzieli na pojedyncze godziny,
-    // bo każdą wolną godzinę można zarezerwować osobno.
-    private function station(string $name, string $equipment, array $blocks): array
-    {
-        $slots = [];
-        $hour = self::OPENING_HOUR;
-
-        foreach ($blocks as $block) {
-            $parts = $block['status'] === 'free' ? array_fill(0, $block['hours'], ['hours' => 1] + $block) : [$block];
-
-            foreach ($parts as $slot) {
-                $slots[] = $slot + [
-                    'start' => $this->hourLabel($hour),
-                    'end' => $this->hourLabel($hour + $slot['hours']),
-                ];
-                $hour += $slot['hours'];
-            }
-        }
-
-        return ['name' => $name, 'equipment' => $equipment, 'slots' => $slots];
-    }
-
-    private function busy(int $hours, string $plate, string $job): array
-    {
-        return ['status' => 'busy', 'hours' => $hours, 'plate' => $plate, 'job' => $job];
-    }
-
-    private function free(int $hours): array
-    {
-        return ['status' => 'free', 'hours' => $hours];
-    }
-
-    private function countFreeHours(array $stations): int
-    {
-        $count = 0;
-
-        foreach ($stations as $station) {
-            foreach ($station['slots'] as $slot) {
-                $count += $slot['status'] === 'free' ? 1 : 0;
-            }
-        }
-
-        return $count;
-    }
-
-    private function hourLabel(int $hour): string
-    {
-        return $hour . ':00';
     }
 }

@@ -27,7 +27,12 @@ use App\Routing;
 use App\Service\AccessDenied;
 use App\Service\AuthService;
 use App\Service\AuthorizationService;
+use App\Service\AvailabilityService;
+use App\Service\CarService;
+use App\Service\EstimateDecisionService;
+use App\Service\ReservationService;
 use App\Service\SessionService;
+use App\Transaction;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -41,19 +46,49 @@ $auth = new AuthService(static fn () => new UserRepository($database()), $sessio
 
 $authorization = new AuthorizationService();
 $access = static fn (string $area): Identity => $authorization->requireAccess($auth->currentUser(), $area);
-$clientToken = static function () use ($access, $session): string {
-    $access('client');
-
-    return $session->csrfToken();
-};
 
 $routing = new Routing([
     SecurityController::class => static fn () => new SecurityController($auth, $session),
     DefaultController::class => static fn () => new DefaultController(
         new ServiceRepository($database()), $auth->currentUser(), $session->csrfToken(),
+        new AvailabilityService(
+            new OpeningHoursRepository($database()), new StationRepository($database()), new OrderRepository($database()),
+        ),
+        new DateTimeImmutable('now', new DateTimeZone('Europe/Warsaw')),
     ),
-    VisitController::class => static fn () => new VisitController($clientToken()),
-    ReservationController::class => static fn () => new ReservationController($clientToken()),
+    VisitController::class => static function () use ($access, $session, $database): VisitController {
+        $client = $access('client');
+        $pdo = $database();
+
+        $orders = new OrderRepository($pdo);
+        $estimates = new EstimateRepository($pdo);
+
+        return new VisitController(
+            $client, $session, $orders, $estimates,
+            new EstimateDecisionService(new Transaction($pdo), $orders, $estimates),
+        );
+    },
+    ReservationController::class => static function () use ($access, $session, $database): ReservationController {
+        $client = $access('client');
+        $pdo = $database();
+
+        $cars = new CarRepository($pdo);
+        $orders = new OrderRepository($pdo);
+
+        $services = new ServiceRepository($pdo);
+        $availability = new AvailabilityService(
+            new OpeningHoursRepository($pdo), new StationRepository($pdo), $orders,
+        );
+        $clock = static fn (): DateTimeImmutable => new DateTimeImmutable('now', new DateTimeZone('Europe/Warsaw'));
+        $reservationService = new ReservationService(
+            new Transaction($pdo), $cars, $services, $orders, $availability, $clock,
+        );
+
+        return new ReservationController(
+            $client, $session, $orders, $services, $cars, new CarService($cars),
+            $availability, $clock, $reservationService,
+        );
+    },
     OrderController::class => static fn () => new OrderController(
         $access('panel'), $session->csrfToken(),
         new OrderRepository($database()),
@@ -78,6 +113,8 @@ $routing = new Routing([
 ]);
 
 $routing->get('/reservation', ReservationController::class, 'index');
+$routing->post('/reservation', ReservationController::class, 'store');
+$routing->post('/reservation/car', ReservationController::class, 'addCar');
 $routing->get('/reservation/{id}', ReservationController::class, 'show');
 $routing->get('/login', SecurityController::class, 'login');
 $routing->get('/register', SecurityController::class, 'register');
@@ -85,6 +122,8 @@ $routing->post('/register', SecurityController::class, 'storeRegistration');
 $routing->post('/login', SecurityController::class, 'authenticate');
 $routing->post('/logout', SecurityController::class, 'logout');
 $routing->get('/visits', VisitController::class, 'index');
+$routing->post('/visits', VisitController::class, 'decide');
+$routing->get('/visits/{id}', VisitController::class, 'show');
 $routing->get('/board', WorkshopController::class, 'board');
 $routing->get('/orders', OrderController::class, 'index');
 $routing->get('/clients', ClientController::class, 'index');

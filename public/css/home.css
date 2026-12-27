@@ -262,11 +262,11 @@
 }
 
 .slots__station,
-.slot--busy,
-.slot--selected {
+.slot--busy {
     flex: 1 1 100%;
 }
 
+.slot--unavailable,
 .slot--free {
     flex: 1 1 5.5rem;
 }
@@ -333,16 +333,12 @@
 }
 
 .slots__table .slot--busy,
-.slots__table .slot--selected {
+.slots__table .slot--unavailable {
     padding: 0.875rem;
 }
 
-.slot--busy,
-.slot--selected {
-    white-space: nowrap;
-}
-
 .slot--busy {
+    white-space: nowrap;
     background: var(--color-inverse);
     box-shadow: var(--shadow-inverse);
     color: var(--color-on-inverse);
@@ -350,16 +346,14 @@
 }
 
 .slot--busy small {
+    white-space: normal;
+    overflow-wrap: anywhere;
     color: var(--color-on-inverse-muted);
 }
 
-.slot--selected {
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-}
-
-.slot--selected strong {
-    font-size: var(--text-lead);
+.slot--unavailable {
+    color: var(--color-muted);
+    font-size: var(--text-caption);
 }
 
 .slot--free {

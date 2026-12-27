@@ -1,12 +1,5 @@
-/* Podsumowanie wysłanej rezerwacji (reservation.html.php); tytuł, etapy, ciemna karta, zdjęcie i przebieg naprawy są w style.css.
-   Układ jak w formularzu rezerwacji: po wysłaniu ciemna karta zostaje po prawej, a pola formularza zastępuje termin. */
-
-/* Bez podziału wiersza na łączniku w „e-mailu” */
-.booking-title__email {
-    white-space: nowrap;
-}
-
 .booking {
+    overflow-wrap: anywhere;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-sm);
@@ -31,12 +24,12 @@
 }
 
 .booking__hours {
-    font-size: clamp(2.25rem, 18cqi, 4rem);
+    font-size: clamp(1.5rem, 16cqi, 4rem);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     letter-spacing: var(--tracking-tight);
     line-height: var(--leading-display);
-    white-space: nowrap;
+
 }
 
 .booking__day {
@@ -73,6 +66,10 @@
 .booking__help {
     margin-top: auto;
     line-height: var(--leading-text);
+}
+
+.booking .summary__cost dd {
+    font-size: clamp(1.5rem, 4vw, 2.25rem);
 }
 
 .booking__place {

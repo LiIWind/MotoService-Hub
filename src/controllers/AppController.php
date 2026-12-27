@@ -41,6 +41,23 @@ abstract class AppController
         return $count . ' ' . $noun;
     }
 
+    protected function positiveId(mixed $value): ?int
+    {
+        if (!is_string($value) || !preg_match('/\A[0-9]+\z/', $value)) {
+            return null;
+        }
+
+        return filter_var(ltrim($value, '0'), FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]) ?: null;
+    }
+
+    protected function redirect(string $path): never
+    {
+        header('Location: ' . $path, true, 303);
+        exit;
+    }
+
     protected function renderNotFound(): void
     {
         http_response_code(404);

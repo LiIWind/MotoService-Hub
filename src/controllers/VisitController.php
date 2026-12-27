@@ -4,136 +4,168 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Estimate;
+use App\Model\Identity;
+use App\Model\Order;
+use App\Repository\OrderRepository;
+use App\Repository\EstimateRepository;
+use App\Service\ClientRequestException;
+use App\Service\EstimateDecisionService;
+use App\Service\SessionService;
+use App\VisitProgress;
+
 final class VisitController extends AppController
 {
-    public function __construct(private readonly string $logoutToken)
-    {
+    public function __construct(
+        private readonly Identity $client,
+        private readonly SessionService $session,
+        private readonly OrderRepository $orders,
+        private readonly EstimateRepository $estimates,
+        private readonly EstimateDecisionService $decisions,
+    ) {
     }
 
     public function index(): void
     {
+        $this->renderVisits(null);
+    }
+
+    public function show(int $id): void
+    {
+        $this->renderVisits($id);
+    }
+
+    public function decide(): void
+    {
+        $this->session->verifyCsrfToken($_POST['csrfToken'] ?? null);
+        $orderId = $this->positiveId($_POST['orderId'] ?? null);
+        $itemId = $this->positiveId($_POST['itemId'] ?? null);
+        $decision = $_POST['decision'] ?? null;
+        $version = $_POST['version'] ?? null;
+        $amount = $_POST['expectedAmount'] ?? null;
+        $expectedAmount = $amount === '0' ? 0 : $this->positiveId($amount);
+
+        try {
+            if ($orderId === null || $itemId === null || $expectedAmount === null
+                || !is_string($decision) || !is_string($version) || $version === '') {
+                throw new ClientRequestException(422);
+            }
+            $this->decisions->decide($this->client, $orderId, $itemId, $decision, $version, $expectedAmount);
+        } catch (ClientRequestException $error) {
+            if ($error->getCode() === 404) {
+                $this->renderNotFound();
+
+                return;
+            }
+            http_response_code($error->getCode());
+            $this->renderVisits($orderId, $error->getCode() === 409
+                ? 'Wizyta lub kosztorys uległy zmianie. Sprawdź aktualne dane przed ponowną decyzją.'
+                : 'Nie udało się odczytać decyzji. Sprawdź formularz i spróbuj ponownie.');
+
+            return;
+        }
+
+        $this->redirect('/visits/' . $orderId);
+    }
+
+    private function renderVisits(?int $id, ?string $decisionError = null): void
+    {
+        $clientId = $this->client->getId();
+        $selected = null;
+        if ($id !== null) {
+            $selected = $this->orders->findByIdForClient($id, $clientId);
+            if ($selected === null) {
+                $this->renderNotFound();
+
+                return;
+            }
+        }
+
+        $active = [];
+        $history = [];
+        foreach ($this->orders->findByClient($clientId) as $order) {
+            if (in_array($order->getStatus(), ['picked_up', 'cancelled'], true)) {
+                $history[] = VisitProgress::summary($order) + [
+                    'cost' => in_array($order->getEstimateState(), [null, 'draft'], true)
+                        ? '—' : $this->formatMoney($order->getTotalInGrosze()),
+                ];
+            } else {
+                $active[] = $order;
+            }
+        }
+        usort($active, static fn (Order $a, Order $b): int =>
+            ($a->getStartsAt() <=> $b->getStartsAt()) ?: ($a->getId() <=> $b->getId()));
+        $selected ??= $active[0] ?? null;
+
         $this->render('visits', [
-            'logoutToken' => $this->logoutToken,
-            'pageTitle' => 'Demo · Moje wizyty',
+            'decisionError' => $decisionError,
+            'logoutToken' => $this->session->csrfToken(),
+            'pageTitle' => 'Moje wizyty',
             'activeNav' => 'visits',
-            'visitNumber' => 'MS-2481',
-            'mechanicQuestion' => $this->sampleMechanicQuestion(),
-            'statusSteps' => $this->sampleStatusSteps(),
-            'estimate' => $this->sampleEstimate(),
-            'lastEmail' => $this->sampleLastEmail(),
-            'serviceHistory' => $this->sampleServiceHistory(),
-        ]);
+            'singleActive' => count($active) === 1 && $active[0]->getId() === $selected->getId(),
+            'activeVisits' => array_map(VisitProgress::summary(...), $active),
+            'serviceHistory' => $history,
+            'visit' => $selected === null ? null : VisitProgress::summary($selected),
+        ] + ($selected === null ? [] : $this->details($selected)));
     }
 
-    // Przykładowe dane z prototypu w Figmie, dopóki nie powstanie warstwa modelu.
-    private function sampleMechanicQuestion(): array
+    private function details(Order $order): array
     {
-        return [
-            'author' => 'Marek Nowak, mechanik',
-            'time' => '10:25',
-            'datetime' => '2026-11-03T10:25',
-            'quote' => '„Tarcze przednie mają 20,4 mm przy minimum 21 mm. Zalecam wymianę razem z klockami, '
-                . 'inaczej nowe klocki szybko się zużyją.”',
-            // Krótsze wersje tekstów z ekranu mobilnego w prototypie.
-            'quoteShort' => '„Tarcze przednie mają 20,4 mm przy minimum 21 mm. Zalecam wymianę razem z klockami.”',
-            'photo' => [
-                'src' => '/images/issue-lift.jpg',
-                'alt' => 'Mechanik mierzy tarczę hamulcową auta na podnośniku',
-                'caption' => 'Zdjęcie od mechanika, 10:24',
-            ],
-            // Twarde spacje trzymają kwotę z walutą w jednej linii.
-            'costLine' => "Tarcze przód 350,00\u{00A0}zł · robocizna 0,5\u{00A0}h 60,00\u{00A0}zł",
-            'acceptLabel' => 'Zgadzam się, dopisz 410,00 zł',
-            'acceptLabelShort' => 'Zgadzam się',
-            'declineLabel' => 'Nie teraz',
-            'totals' => [
-                ['label' => 'Razem teraz', 'amount' => '500,00 zł', 'emphasis' => false],
-                ['label' => 'Po zgodzie', 'amount' => '910,00 zł', 'emphasis' => true],
-            ],
+        $id = $order->getId();
+        $clientId = $this->client->getId();
+        $history = $this->orders->findStatusHistory($id, $clientId);
+        $estimate = $this->estimates->findSentForClient($id, $clientId);
+        $details = [
+            'statusSteps' => VisitProgress::steps($order, $history),
+            'photo' => $this->orders->findMechanicPhoto($id, $clientId),
         ];
+        return $estimate === null ? $details : $details + $this->presentEstimate($order, $estimate, $history);
     }
 
-    private function sampleStatusSteps(): array
+    private function presentEstimate(Order $order, Estimate $estimate, array $history): array
     {
-        return [
-            [
-                'title' => 'Przyjęte',
-                'detail' => 'sob 31.10, 14:05',
-                'detailShort' => 'sob 14:05',
-                'current' => false,
-            ],
-            [
-                'title' => 'Potwierdzone',
-                'detail' => 'sob 31.10, 14:20, link z e-maila',
-                'detailShort' => 'sob 14:20',
-                'current' => false,
-            ],
-            [
-                'title' => 'W trakcie',
-                'detail' => 'stanowisko 2 od 9:04, czeka na decyzję od 10:25',
-                'detailShort' => 'stanowisko 2 od 9:04',
-                'current' => true,
-            ],
-            [
-                'title' => 'Gotowe do odbioru',
-                'detail' => 'ok. 12:30 po zgodzie, ok. 11:30 bez',
-                'detailShort' => 'ok. 12:30',
-                'current' => false,
-            ],
-        ];
-    }
+        $details = ['note' => $estimate->getNote()];
+        $rows = [];
+        $questions = [];
+        foreach ($estimate->getItems() as $item) {
+            $decision = $item->getDecision();
+            $amount = $this->formatMoney($item->getAmountInGrosze());
+            if ($decision === 'pending' && $order->getStatus() === 'waiting') {
+                $questions[] = [
+                    'itemId' => $item->getId(),
+                    'label' => $item->getLabel(),
+                    'amount' => $amount,
+                    'expectedAmount' => $item->getAmountInGrosze(),
+                ];
+            }
+            $prefix = match ($decision) {
+                'pending' => 'Do decyzji: ',
+                'declined' => 'Odrzucono: ',
+                'agreed' => '',
+            };
+            $rows[] = [
+                'kind' => $decision,
+                'label' => $prefix . $item->getLabel(),
+                'amount' => $amount,
+            ];
+        }
+        $total = $order->getTotalInGrosze() ?? 0;
+        $rows[] = ['kind' => 'total', 'label' => 'Uzgodniono', 'amount' => $this->formatMoney($total)];
+        if ($questions !== []) {
+            $time = $estimate->getSentAt();
+            foreach ($history as $event) {
+                if ($event['status'] === 'waiting') {
+                    $time = $event['changedAt'];
+                }
+            }
+            $pending = $order->getPendingInGrosze() ?? 0;
+            $details['questionTime'] = $time;
+            $details['questions'] = $questions;
+            $details['orderId'] = $order->getId();
+            $details['version'] = $estimate->getUpdatedAt()->format('U.u');
+            $rows[] = ['kind' => 'total', 'label' => 'Po zgodzie', 'amount' => $this->formatMoney($total + $pending)];
+        }
 
-    private function sampleEstimate(): array
-    {
-        return [
-            ['label' => 'Klocki hamulcowe przód', 'amount' => '320,00 zł', 'kind' => 'item'],
-            ['label' => 'Robocizna 1,5 h', 'amount' => '180,00 zł', 'kind' => 'item'],
-            ['label' => 'Razem teraz', 'amount' => '500,00 zł', 'kind' => 'total'],
-            ['label' => 'Do decyzji: tarcze przód i 0,5 h', 'amount' => '410,00 zł', 'kind' => 'pending'],
-            ['label' => 'Razem po zgodzie', 'amount' => '910,00 zł', 'kind' => 'pending'],
-        ];
-    }
-
-    private function sampleLastEmail(): array
-    {
-        return [
-            'sentAt' => 'wt 3.11, 10:26',
-            'subject' => 'Pytanie o tarcze, Corolla KR 4X21B',
-            'body' => 'Dzień dobry Pani Anno, podczas wymiany klocków mechanik zmierzył tarcze przednie. '
-                . 'Mają 20,4 mm przy minimum 21 mm. Prosimy o decyzję w panelu albo telefonicznie: 12 345 67 89.',
-        ];
-    }
-
-    private function sampleServiceHistory(): array
-    {
-        return [
-            [
-                'date' => '12.09.2026',
-                'datetime' => '2026-09-12',
-                'service' => 'Wymiana oleju i filtrów',
-                'mechanic' => 'Piotr Wiśniewski',
-                'status' => 'picked_up',
-                'statusLabel' => 'Odebrane',
-                'cost' => '289,00 zł',
-            ],
-            [
-                'date' => '03.06.2026',
-                'datetime' => '2026-06-03',
-                'service' => 'Serwis klimatyzacji',
-                'mechanic' => 'Marek Nowak',
-                'status' => 'picked_up',
-                'statusLabel' => 'Odebrane',
-                'cost' => '219,00 zł',
-            ],
-            [
-                'date' => '18.04.2026',
-                'datetime' => '2026-04-18',
-                'service' => 'Diagnostyka komputerowa',
-                'mechanic' => '—',
-                'status' => 'cancelled',
-                'statusLabel' => 'Anulowana',
-                'cost' => '0,00 zł',
-            ],
-        ];
+        return $details + ['estimate' => $rows];
     }
 }

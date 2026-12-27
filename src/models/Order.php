@@ -25,6 +25,8 @@ final class Order
         private readonly ?string $mechanicName,
         private readonly DateTimeImmutable $startsAt,
         private readonly DateTimeImmutable $endsAt,
+        private readonly DateTimeImmutable $createdAt,
+        private readonly ?DateTimeImmutable $confirmedAt,
         private readonly string $status,
         private readonly string $issue,
         private readonly ?string $estimateState,
@@ -118,6 +120,16 @@ final class Order
     public function getEndsAt(): DateTimeImmutable
     {
         return $this->endsAt;
+    }
+
+    public function getCreatedAt(): DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function getConfirmedAt(): ?DateTimeImmutable
+    {
+        return $this->confirmedAt;
     }
 
     public function getStatus(): string
