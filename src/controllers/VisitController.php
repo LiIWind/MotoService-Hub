@@ -9,6 +9,8 @@ use App\Model\Identity;
 use App\Model\Order;
 use App\Repository\OrderRepository;
 use App\Repository\EstimateRepository;
+use App\Service\ClientRequestException;
+use App\Service\EstimateDecisionService;
 use App\Service\SessionService;
 use App\VisitProgress;
 
@@ -19,6 +21,7 @@ final class VisitController extends AppController
         private readonly SessionService $session,
         private readonly OrderRepository $orders,
         private readonly EstimateRepository $estimates,
+        private readonly EstimateDecisionService $decisions,
     ) {
     }
 
@@ -32,7 +35,40 @@ final class VisitController extends AppController
         $this->renderVisits($id);
     }
 
-    private function renderVisits(?int $id): void
+    public function decide(): void
+    {
+        $this->session->verifyCsrfToken($_POST['csrfToken'] ?? null);
+        $orderId = $this->positiveId($_POST['orderId'] ?? null);
+        $itemId = $this->positiveId($_POST['itemId'] ?? null);
+        $decision = $_POST['decision'] ?? null;
+        $version = $_POST['version'] ?? null;
+        $amount = $_POST['expectedAmount'] ?? null;
+        $expectedAmount = $amount === '0' ? 0 : $this->positiveId($amount);
+
+        try {
+            if ($orderId === null || $itemId === null || $expectedAmount === null
+                || !is_string($decision) || !is_string($version) || $version === '') {
+                throw new ClientRequestException(422);
+            }
+            $this->decisions->decide($this->client, $orderId, $itemId, $decision, $version, $expectedAmount);
+        } catch (ClientRequestException $error) {
+            if ($error->getCode() === 404) {
+                $this->renderNotFound();
+
+                return;
+            }
+            http_response_code($error->getCode());
+            $this->renderVisits($orderId, $error->getCode() === 409
+                ? 'Wizyta lub kosztorys uległy zmianie. Sprawdź aktualne dane przed ponowną decyzją.'
+                : 'Nie udało się odczytać decyzji. Sprawdź formularz i spróbuj ponownie.');
+
+            return;
+        }
+
+        $this->redirect('/visits/' . $orderId);
+    }
+
+    private function renderVisits(?int $id, ?string $decisionError = null): void
     {
         $clientId = $this->client->getId();
         $selected = null;
@@ -62,6 +98,7 @@ final class VisitController extends AppController
         $selected ??= $active[0] ?? null;
 
         $this->render('visits', [
+            'decisionError' => $decisionError,
             'logoutToken' => $this->session->csrfToken(),
             'pageTitle' => 'Moje wizyty',
             'activeNav' => 'visits',
@@ -89,10 +126,18 @@ final class VisitController extends AppController
     {
         $details = ['note' => $estimate->getNote()];
         $rows = [];
-        $hasPending = false;
+        $questions = [];
         foreach ($estimate->getItems() as $item) {
             $decision = $item->getDecision();
-            $hasPending = $hasPending || $decision === 'pending';
+            $amount = $this->formatMoney($item->getAmountInGrosze());
+            if ($decision === 'pending' && $order->getStatus() === 'waiting') {
+                $questions[] = [
+                    'itemId' => $item->getId(),
+                    'label' => $item->getLabel(),
+                    'amount' => $amount,
+                    'expectedAmount' => $item->getAmountInGrosze(),
+                ];
+            }
             $prefix = match ($decision) {
                 'pending' => 'Do decyzji: ',
                 'declined' => 'Odrzucono: ',
@@ -101,12 +146,12 @@ final class VisitController extends AppController
             $rows[] = [
                 'kind' => $decision,
                 'label' => $prefix . $item->getLabel(),
-                'amount' => $this->formatMoney($item->getAmountInGrosze()),
+                'amount' => $amount,
             ];
         }
         $total = $order->getTotalInGrosze() ?? 0;
         $rows[] = ['kind' => 'total', 'label' => 'Uzgodniono', 'amount' => $this->formatMoney($total)];
-        if ($order->getStatus() === 'waiting' && $hasPending) {
+        if ($questions !== []) {
             $time = $estimate->getSentAt();
             foreach ($history as $event) {
                 if ($event['status'] === 'waiting') {
@@ -115,7 +160,9 @@ final class VisitController extends AppController
             }
             $pending = $order->getPendingInGrosze() ?? 0;
             $details['questionTime'] = $time;
-            $details['surcharge'] = $this->formatMoney($pending);
+            $details['questions'] = $questions;
+            $details['orderId'] = $order->getId();
+            $details['version'] = $estimate->getUpdatedAt()->format('U.u');
             $rows[] = ['kind' => 'total', 'label' => 'Po zgodzie', 'amount' => $this->formatMoney($total + $pending)];
         }
 

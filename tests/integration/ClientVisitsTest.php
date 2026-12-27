@@ -11,6 +11,8 @@ use App\Repository\OpeningHoursRepository;
 use App\Repository\StationRepository;
 use App\Service\AvailabilityService;
 use App\Service\CarService;
+use App\Service\ClientRequestException;
+use App\Service\EstimateDecisionService;
 use App\Repository\ServiceRepository;
 use App\Repository\UserRepository;
 use App\Service\ReservationService;
@@ -23,22 +25,134 @@ require __DIR__ . '/IntegrationTest.php';
 
 final class ClientVisitsTest extends IntegrationTest
 {
+    private OrderRepository $orders;
+    private EstimateRepository $estimates;
+    private EstimateDecisionService $decisions;
+    private Identity $client;
+    private SessionService $session;
+
     public function run(): void
     {
+        $this->session = new SessionService(false);
+        $this->orders = new OrderRepository($this->pdo);
+        $this->estimates = new EstimateRepository($this->pdo);
+        $this->client = new Identity(1, 'Klient testowy', 'client');
+        $this->decisions = new EstimateDecisionService(new Transaction($this->pdo), $this->orders, $this->estimates);
+        $this->inTransaction($this->checkAcceptance(...));
+        $this->inTransaction($this->checkDecline(...));
+        $this->inTransaction($this->checkTwoPendingItems(...));
+        $this->inTransaction($this->checkStaleDecision(...));
         $this->checkOwnerScope();
         $this->checkDraftPrivacy();
         $this->inTransaction($this->checkUnconfirmedVisit(...));
         $this->inTransaction($this->checkClientPages(...));
-        echo "OK: strony klienta, własne wizyty, historia, zdjęcia i wysłane kosztorysy.\n";
+        echo "OK: strony klienta, własne wizyty, historia, zdjęcia i decyzje o dopłatach.\n";
+    }
+
+    private function pendingDecision(): array
+    {
+        $estimate = $this->estimates->findSentForClient(2481, 1);
+        foreach ($estimate->getItems() as $item) {
+            if ($item->getDecision() === 'pending') {
+                return [
+                    'client' => $this->client, 'orderId' => 2481, 'itemId' => $item->getId(),
+                    'decision' => 'accept', 'version' => $estimate->getUpdatedAt()->format('U.u'),
+                    'expectedAmount' => $item->getAmountInGrosze(),
+                ];
+            }
+        }
+        throw new RuntimeException('Brak dopłaty testowej.');
+    }
+
+    private function checkAcceptance(): void
+    {
+        $request = $this->pendingDecision();
+        $this->decisions->decide(...$request);
+        $this->expectRejection(409, $request);
+        $this->checkResult('agreed', 'accepted', 91000, 0);
+    }
+
+    private function checkDecline(): void
+    {
+        $this->decisions->decide(...(['decision' => 'decline'] + $this->pendingDecision()));
+        $this->checkResult('declined', 'declined', 50000, 41000);
+    }
+
+    private function checkResult(string $decision, string $state, int $total, int $declined): void
+    {
+        $order = $this->orders->findById(2481);
+        $items = $this->estimates->findByOrderId(2481)->getItems();
+        $this->check($items[2]->getDecision() === $decision && $items[2]->getAmountInGrosze() === 41000
+            && $order->getEstimateState() === $state && $order->getTotalInGrosze() === $total
+            && $order->getDeclinedInGrosze() === $declined && $order->getPendingInGrosze() === 0, 'Sumy kosztorysu.');
+        $this->check($order->getStatus() === 'in_progress' && count($this->orders->findStatusHistory(2481, 1)) === 4,
+            'Jedno wznowienie pracy.');
+        $this->check(!str_contains($this->visitPage(), 'name="decision"'), 'Przyciski po decyzji.');
+    }
+
+    private function visitPage(): string
+    {
+        $controller = new VisitController(
+            $this->client, $this->session, $this->orders, $this->estimates, $this->decisions,
+        );
+        return $this->render(fn () => $controller->show(2481));
+    }
+
+    private function checkTwoPendingItems(): void
+    {
+        $this->pdo->exec("INSERT INTO estimate_items (order_id, position, label, amount, decision)
+            VALUES (2481, 4, '<Test>', 12001, 'pending')");
+        $page = $this->visitPage();
+        $this->check(substr_count($page, 'action="/visits"') === 2 && str_contains($page, '&lt;Test&gt;')
+            && str_contains($page, '120,01 zł'), 'Osobny formularz na każdą dopłatę.');
+        $first = $this->pendingDecision();
+        $this->decisions->decide(...$first);
+        $second = $this->pendingDecision();
+        $this->check($second['expectedAmount'] === 12001 && $first['version'] !== $second['version']
+            && $this->orders->findById(2481)->getStatus() === 'waiting'
+            && count($this->orders->findStatusHistory(2481, 1)) === 3, 'Pozostała druga decyzja.');
+        $this->expectRejection(409, ['version' => $first['version']] + $second);
+        $this->decisions->decide(...$second);
+        $this->check(count($this->orders->findStatusHistory(2481, 1)) === 4, 'Wznowienie po ostatniej decyzji.');
+    }
+
+    private function checkStaleDecision(): void
+    {
+        $request = $this->pendingDecision();
+        $this->expectRejection(422, ['decision' => 'agreed'] + $request);
+        $this->expectRejection(404, ['client' => new Identity(2, 'Inny', 'client')] + $request);
+        $other = $this->estimates->findByOrderId(2479)->getItems()[0];
+        $this->expectRejection(404, ['itemId' => $other->getId()] + $request);
+        $this->expectRejection(409, ['expectedAmount' => 40999] + $request);
+        $this->expectRejection(409, ['version' => $request['version'] . '0'] + $request);
+        $this->pdo->exec("UPDATE orders SET status = 'picked_up' WHERE id = 2481");
+        $this->expectRejection(409, $request);
+        $this->pdo->exec("UPDATE orders SET status = 'waiting' WHERE id = 2481");
+        $this->pdo->exec('UPDATE estimates SET sent_at = NULL WHERE order_id = 2481');
+        $this->expectRejection(409, $request);
+        $estimate = $this->estimates->findByOrderId(2481);
+        $this->check($estimate->getItems()[2]->getDecision() === 'pending'
+            && $estimate->getUpdatedAt()->format('U.u') === $request['version'], 'Odmowy bez zapisu.');
+    }
+
+    private function expectRejection(int $status, array $request): void
+    {
+        try {
+            $this->decisions->decide(...$request);
+        } catch (ClientRequestException $error) {
+            $this->check($error->getCode() === $status, 'Oczekiwano odmowy ' . $status);
+            return;
+        }
+        throw new RuntimeException('Nieoczekiwany zapis decyzji.');
     }
 
     private function checkClientPages(): void
     {
-        $session = new SessionService(false);
+        $session = $this->session;
         $orders = new OrderRepository($this->pdo);
         $identity = static fn (int $id) => new Identity($id, 'Klient testowy', 'client');
         $visits = fn (int $id) => new VisitController(
-            $identity($id), $session, $orders, new EstimateRepository($this->pdo),
+            $identity($id), $session, $orders, $this->estimates, $this->decisions,
         );
         $cars = new CarRepository($this->pdo);
         $services = new ServiceRepository($this->pdo);
@@ -61,9 +175,9 @@ final class ClientVisitsTest extends IntegrationTest
             $this->check(str_contains($page, $value), 'Brak w wizytach: ' . $value);
         }
         $this->check(preg_match('/MS-2257.*MS-1862.*MS-1704/s', $page) === 1, 'Kolejność historii.');
-        $this->check(substr_count($page, $session->csrfToken()) === 2, 'Wylogowanie w obu nagłówkach.');
+        $this->check(substr_count($page, $session->csrfToken()) === 3, 'Token wylogowania i decyzji.');
         $this->check(substr_count($page, 'aria-current="step"') === 1, 'Bieżący etap.');
-        $this->check(!str_contains($page, 'name="decision"'), 'Przedwczesna decyzja.');
+        $this->check(substr_count($page, 'name="decision"') === 2, 'Zgoda i odmowa.');
 
         $summary = $this->render(fn () => $booking(1)->show(2481));
         foreach (['MS-2481', 'KR 4X21B', 'Obecna cena w cenniku', 'od 320,00 zł', 'Piszczenie',

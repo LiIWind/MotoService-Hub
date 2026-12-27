@@ -114,7 +114,21 @@
     color: var(--color-accent-text);
 }
 
+.visit__alert {
+    padding: var(--space-lg);
+    background: var(--color-raised);
+    border-inline-start: 0.25rem solid var(--color-accent);
+}
+
+.visit-decision__form {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: var(--space-md);
+}
+
 .visit-decision__cost {
+    flex-basis: 100%;
     font-weight: 700;
     font-size: var(--text-heading);
 }

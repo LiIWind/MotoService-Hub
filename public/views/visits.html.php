@@ -28,6 +28,10 @@
             <a class="button" href="/reservation">Zarezerwuj wizytę</a>
         </header>
 
+        <?php if ($decisionError !== null): ?>
+            <p class="visit__alert" role="alert"><?= htmlspecialchars($decisionError, ENT_QUOTES, 'UTF-8') ?></p>
+        <?php endif; ?>
+
         <?php if ($activeVisits && !$singleActive): ?>
             <nav class="visit-list" aria-label="Aktywne wizyty">
                 <?php foreach ($activeVisits as $entry): ?>
@@ -58,7 +62,20 @@
                         · Stanowisko <?= htmlspecialchars((string) $visit['station'], ENT_QUOTES, 'UTF-8') ?> · Mechanik: <?= htmlspecialchars((string) $visit['mechanic'], ENT_QUOTES, 'UTF-8') ?></p>
                     <?php if (isset($questionTime)): ?>
                         <h3>Pytanie mechanika · <time datetime="<?= htmlspecialchars((string) $questionTime->format(DATE_ATOM), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((string) $questionTime->format('H:i'), ENT_QUOTES, 'UTF-8') ?></time></h3>
-                        <p class="visit-decision__cost">Czy zgadzasz się na dopłatę <?= htmlspecialchars((string) $surcharge, ENT_QUOTES, 'UTF-8') ?>?</p>
+                        <?php foreach ($questions as $question): ?>
+                            <form class="visit-decision__form" method="post" action="/visits" aria-labelledby="item-<?= (int) $question['itemId'] ?>">
+                                <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($logoutToken, ENT_QUOTES, 'UTF-8') ?>">
+                                <input type="hidden" name="orderId" value="<?= (int) $orderId ?>">
+                                <input type="hidden" name="itemId" value="<?= (int) $question['itemId'] ?>">
+                                <input type="hidden" name="version" value="<?= htmlspecialchars($version, ENT_QUOTES, 'UTF-8') ?>">
+                                <input type="hidden" name="expectedAmount" value="<?= (int) $question['expectedAmount'] ?>">
+                                <p class="visit-decision__cost" id="item-<?= (int) $question['itemId'] ?>">
+                                    <?= htmlspecialchars($question['label'], ENT_QUOTES, 'UTF-8') ?> · dopłata <?= htmlspecialchars($question['amount'], ENT_QUOTES, 'UTF-8') ?>
+                                </p>
+                                <button class="button" type="submit" name="decision" value="accept">Akceptuję dopłatę</button>
+                                <button class="button button--outline" type="submit" name="decision" value="decline">Odrzucam dopłatę</button>
+                            </form>
+                        <?php endforeach; ?>
                     <?php endif; ?>
                     <?php if (isset($note) && $note !== ''): ?>
                         <p class="visit-decision__text"><?= htmlspecialchars((string) $note, ENT_QUOTES, 'UTF-8') ?></p>

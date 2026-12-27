@@ -70,6 +70,22 @@ final class OrderRepository
         }
     }
 
+    public function resumeIfDecided(int $orderId): void
+    {
+        try {
+            $statement = $this->pdo->prepare(<<<'SQL'
+                UPDATE orders o SET status = 'in_progress'
+                WHERE o.id = :order_id AND o.status = 'waiting'
+                  AND NOT EXISTS (
+                      SELECT 1 FROM estimate_items i WHERE i.order_id = o.id AND i.decision = 'pending'
+                  )
+                SQL);
+            $statement->execute(['order_id' => $orderId]);
+        } catch (PDOException $exception) {
+            throw new DatabaseException('Nie udało się wznowić zlecenia.', previous: $exception);
+        }
+    }
+
     public function findById(int $id): ?Order
     {
         $orders = $this->fetchOrders('WHERE o.id = :id', ['id' => $id]);

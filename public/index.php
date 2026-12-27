@@ -29,6 +29,7 @@ use App\Service\AuthService;
 use App\Service\AuthorizationService;
 use App\Service\AvailabilityService;
 use App\Service\CarService;
+use App\Service\EstimateDecisionService;
 use App\Service\ReservationService;
 use App\Service\SessionService;
 use App\Transaction;
@@ -59,7 +60,13 @@ $routing = new Routing([
         $client = $access('client');
         $pdo = $database();
 
-        return new VisitController($client, $session, new OrderRepository($pdo), new EstimateRepository($pdo));
+        $orders = new OrderRepository($pdo);
+        $estimates = new EstimateRepository($pdo);
+
+        return new VisitController(
+            $client, $session, $orders, $estimates,
+            new EstimateDecisionService(new Transaction($pdo), $orders, $estimates),
+        );
     },
     ReservationController::class => static function () use ($access, $session, $database): ReservationController {
         $client = $access('client');
@@ -115,6 +122,7 @@ $routing->post('/register', SecurityController::class, 'storeRegistration');
 $routing->post('/login', SecurityController::class, 'authenticate');
 $routing->post('/logout', SecurityController::class, 'logout');
 $routing->get('/visits', VisitController::class, 'index');
+$routing->post('/visits', VisitController::class, 'decide');
 $routing->get('/visits/{id}', VisitController::class, 'show');
 $routing->get('/board', WorkshopController::class, 'board');
 $routing->get('/orders', OrderController::class, 'index');
