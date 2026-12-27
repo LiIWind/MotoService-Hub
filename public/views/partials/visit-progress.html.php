@@ -1,4 +1,4 @@
-<?php // Przebieg naprawy w czterech etapach (Moje wizyty, podsumowanie rezerwacji); widok przekazuje $statusSteps z kontrolera ?>
+<?php declare(strict_types=1); ?>
 <section class="visit-progress" aria-labelledby="status-heading">
     <h2 class="visually-hidden" id="status-heading">Status naprawy</h2>
     <ol class="visit-progress__list">

@@ -4,12 +4,20 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Identity;
+use App\Repository\OrderRepository;
+use App\Repository\ServiceRepository;
+use App\Service\SessionService;
+use App\VisitProgress;
+
 final class ReservationController extends AppController
 {
-    private const SAMPLE_RESERVATION_ID = 1;
-
-    public function __construct(private readonly string $logoutToken)
-    {
+    public function __construct(
+        private readonly Identity $client,
+        private readonly SessionService $session,
+        private readonly OrderRepository $orders,
+        private readonly ServiceRepository $services,
+    ) {
     }
 
     public function index(): void
@@ -18,7 +26,7 @@ final class ReservationController extends AppController
             . 'Od wczoraj świeci się kontrolka ABS.';
 
         $this->render('reservation-form', [
-            'logoutToken' => $this->logoutToken,
+            'logoutToken' => $this->session->csrfToken(),
             'pageTitle' => 'Demo · Rezerwacja wizyty',
             'heading' => 'Hamulce we wtorek, 3 listopada',
             'reservation' => $this->sampleReservation(),
@@ -64,24 +72,23 @@ final class ReservationController extends AppController
 
     public function show(int $id): void
     {
-        if ($id !== self::SAMPLE_RESERVATION_ID) {
+        $clientId = $this->client->getId();
+        $order = $this->orders->findByIdForClient($id, $clientId);
+        if ($order === null) {
             $this->renderNotFound();
 
             return;
         }
 
+        $service = $this->services->findById($order->getServiceId());
         $this->render('reservation', [
-            'logoutToken' => $this->logoutToken,
-            'pageTitle' => 'Demo · Rezerwacja nr ' . $id,
-            'reservationId' => $id,
-            'reservation' => $this->sampleReservation(),
-            'confirmation' => [
-                'deadline' => 'niedzieli, 14:05',
-                'deadlineDatetime' => '2026-11-01T14:05',
-                'startHour' => '9:00',
-            ],
-            'statusSteps' => $this->sampleStatusSteps(),
-            'activeNav' => 'board',
+            'logoutToken' => $this->session->csrfToken(),
+            'pageTitle' => 'Rezerwacja ' . $order->getNumber(),
+            'reservation' => VisitProgress::summary($order),
+            'issue' => $order->getIssue(),
+            'price' => $service === null ? null : $this->formatMoney($service->getBasePriceInGrosze()),
+            'statusSteps' => VisitProgress::steps($order, $this->orders->findStatusHistory($id, $clientId)),
+            'activeNav' => 'visits',
         ]);
     }
 
@@ -101,37 +108,6 @@ final class ReservationController extends AppController
             'workstation' => '2, podnośnik kolumnowy',
             'photoCount' => '2 pliki',
             'estimatedCost' => 'od 320 zł',
-        ];
-    }
-
-    // Etapy tuż po wysłaniu formularza; te same cztery etapy w dniu naprawy pokazują Moje wizyty.
-    private function sampleStatusSteps(): array
-    {
-        return [
-            [
-                'title' => 'Przyjęte',
-                'detail' => 'sob 31.10, 14:05',
-                'detailShort' => 'sob 14:05',
-                'current' => true,
-            ],
-            [
-                'title' => 'Potwierdzone',
-                'detail' => 'gdy klikniesz link z e-maila',
-                'detailShort' => 'po kliknięciu linku',
-                'current' => false,
-            ],
-            [
-                'title' => 'W trakcie',
-                'detail' => 'wt 3.11 od 9:00, stanowisko 2',
-                'detailShort' => 'wt 3.11 od 9:00',
-                'current' => false,
-            ],
-            [
-                'title' => 'Gotowe do odbioru',
-                'detail' => 'e-mail z kosztorysem i godziną odbioru',
-                'detailShort' => 'damy znać e-mailem',
-                'current' => false,
-            ],
         ];
     }
 }

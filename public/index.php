@@ -41,19 +41,24 @@ $auth = new AuthService(static fn () => new UserRepository($database()), $sessio
 
 $authorization = new AuthorizationService();
 $access = static fn (string $area): Identity => $authorization->requireAccess($auth->currentUser(), $area);
-$clientToken = static function () use ($access, $session): string {
-    $access('client');
-
-    return $session->csrfToken();
-};
 
 $routing = new Routing([
     SecurityController::class => static fn () => new SecurityController($auth, $session),
     DefaultController::class => static fn () => new DefaultController(
         new ServiceRepository($database()), $auth->currentUser(), $session->csrfToken(),
     ),
-    VisitController::class => static fn () => new VisitController($clientToken()),
-    ReservationController::class => static fn () => new ReservationController($clientToken()),
+    VisitController::class => static function () use ($access, $session, $database): VisitController {
+        $client = $access('client');
+        $pdo = $database();
+
+        return new VisitController($client, $session, new OrderRepository($pdo), new EstimateRepository($pdo));
+    },
+    ReservationController::class => static function () use ($access, $session, $database): ReservationController {
+        $client = $access('client');
+        $pdo = $database();
+
+        return new ReservationController($client, $session, new OrderRepository($pdo), new ServiceRepository($pdo));
+    },
     OrderController::class => static fn () => new OrderController(
         $access('panel'), $session->csrfToken(),
         new OrderRepository($database()),
@@ -85,6 +90,7 @@ $routing->post('/register', SecurityController::class, 'storeRegistration');
 $routing->post('/login', SecurityController::class, 'authenticate');
 $routing->post('/logout', SecurityController::class, 'logout');
 $routing->get('/visits', VisitController::class, 'index');
+$routing->get('/visits/{id}', VisitController::class, 'show');
 $routing->get('/board', WorkshopController::class, 'board');
 $routing->get('/orders', OrderController::class, 'index');
 $routing->get('/clients', ClientController::class, 'index');

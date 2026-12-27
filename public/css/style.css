@@ -591,7 +591,7 @@ html:not([data-theme]) .theme-toggle {
     font-size: var(--text-caption);
 }
 
-/* Przebieg naprawy (partials/visit-progress.html.php): wykonane kroki ciemniejsze, bieżący czarny, przyszłe jasne */
+/* Przebieg naprawy. Wyróżnione jest ostatnie zdarzenie. */
 
 .visit-progress__list {
     display: grid;
@@ -612,10 +612,6 @@ html:not([data-theme]) .theme-toggle {
 
 .visit-progress__step[aria-current="step"] {
     background: var(--color-ink);
-}
-
-.visit-progress__step[aria-current="step"] ~ .visit-progress__step {
-    background: var(--color-raised);
 }
 
 .visit-progress__title {
@@ -656,7 +652,7 @@ html:not([data-theme]) .theme-toggle {
     }
 
     .visit-progress__list {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
         gap: var(--space-sm);
     }
 
@@ -683,10 +679,6 @@ html:not([data-theme]) .theme-toggle {
 @media (min-width: 75rem) {
     .page-title {
         font-size: var(--text-display);
-    }
-
-    .visit-progress__list {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     .visit-progress__step {
