@@ -21,6 +21,19 @@ final class ServiceRepository
     }
 
     /** @return list<Service> */
+    public function findAll(): array
+    {
+        try {
+            $statement = $this->pdo->prepare(self::SELECT_SERVICE . ' ORDER BY name, id');
+            $statement->execute();
+
+            return array_map($this->mapRowToService(...), $statement->fetchAll(PDO::FETCH_ASSOC));
+        } catch (PDOException $exception) {
+            throw new DatabaseException('Nie udało się pobrać usług.', previous: $exception);
+        }
+    }
+
+    /** @return list<Service> */
     public function findFeatured(int $limit): array
     {
         try {

@@ -144,6 +144,36 @@ final class OrderRepository
         );
     }
 
+    /** @return list<array{stationId: int, start: DateTimeImmutable, end: DateTimeImmutable, shortName: string, blocksCar: bool}> */
+    public function findOccupancy(DateTimeImmutable $from, DateTimeImmutable $until, ?int $carId): array
+    {
+        try {
+            $statement = $this->pdo->prepare(<<<'SQL'
+                SELECT o.station_id, o.starts_at, o.ends_at, s.short_name,
+                       COALESCE(o.car_id = :car_id, FALSE) AS blocks_car
+                FROM orders o
+                JOIN services s ON s.id = o.service_id
+                WHERE o.status <> 'cancelled' AND o.starts_at < :until AND o.ends_at > :from
+                ORDER BY o.starts_at, o.station_id
+                SQL);
+            $statement->execute([
+                'from' => $from->format(DATE_ATOM),
+                'until' => $until->format(DATE_ATOM),
+                'car_id' => $carId,
+            ]);
+
+            return array_map(fn (array $row): array => [
+                'stationId' => (int) $row['station_id'],
+                'start' => $this->workshopTime($row['starts_at']),
+                'end' => $this->workshopTime($row['ends_at']),
+                'shortName' => $row['short_name'],
+                'blocksCar' => (bool) $row['blocks_car'],
+            ], $statement->fetchAll(PDO::FETCH_ASSOC));
+        } catch (PDOException $exception) {
+            throw new DatabaseException('Nie udało się pobrać zajętości stanowisk.', previous: $exception);
+        }
+    }
+
     /** @return list<array{path: string, alt: string}> */
     public function findPhotos(int $orderId): array
     {
