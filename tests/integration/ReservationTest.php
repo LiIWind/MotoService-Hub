@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use App\Controller\ReservationController;
 use App\Model\Identity;
+use App\Model\ReservationRequest;
+use App\Service\ReservationService;
+use App\Transaction;
 use App\Repository\CarRepository;
 use App\Repository\OpeningHoursRepository;
 use App\Repository\OrderRepository;
@@ -32,6 +35,7 @@ final class ReservationTest extends IntegrationTest
     private readonly OrderRepository $orders;
     private readonly ServiceRepository $services;
     private readonly AvailabilityService $availability;
+    private readonly ReservationService $booking;
     private readonly Closure $clock;
 
     public function run(): void
@@ -46,12 +50,126 @@ final class ReservationTest extends IntegrationTest
         );
         $this->clock = static fn (): DateTimeImmutable =>
             new DateTimeImmutable('2030-01-07 06:30', new DateTimeZone('Europe/Warsaw'));
+        $this->booking = new ReservationService(
+            new Transaction($this->pdo), $this->cars, $this->services, $this->orders, $this->availability, $this->clock,
+        );
         $this->service = new CarService($this->cars);
+        $this->inTransaction($this->checkBooking(...));
         $this->inTransaction($this->checkClientCars(...));
         $this->inTransaction($this->checkDuplicatePlate(...));
         $this->inTransaction($this->checkCarValidation(...));
         $this->inTransaction($this->checkSelection(...));
-        echo "OK: własne auta, unikalność rejestracji, walidacja i wybór terminu.\n";
+        echo "OK: zapis rezerwacji, kolizje, wycofanie transakcji, własne auta, unikalność rejestracji, walidacja i wybór terminu.\n";
+    }
+
+    private function checkBooking(): void
+    {
+        $now = ($this->clock)();
+        $clear = $this->pdo->prepare(
+            "UPDATE orders SET status = 'cancelled' WHERE starts_at < :until AND ends_at > :start"
+        );
+        $clear->execute(['start' => $now->format(DATE_ATOM), 'until' => $now->modify('+7 days')->format(DATE_ATOM)]);
+        foreach ($this->services->findAll() as $service) {
+            $ids[$service->getName()] = $service->getId();
+        }
+        $brakes = $ids['Hamulce: klocki przód'];
+        $geometry = $ids['Geometria kół'];
+        $car = $this->cars->findByOwnerId(1)[0]->getId();
+        $other = new Identity(2, 'Drugi klient', 'client');
+        [$first, $second] = $this->cars->findByOwnerId(2);
+        $request = new ReservationRequest($car, $brakes, '2030-01-07', '09:00', str_repeat('ą', 497) . "a\r\nb", true);
+
+        $before = $this->counts();
+        $failure = new RuntimeException('Próba wycofania zapisu.');
+        try {
+            (new Transaction($this->pdo))->run(function () use ($request, $failure): void {
+                $id = $this->booking->book($this->client, $request);
+                $this->check(count($this->orders->findStatusHistory($id, 1)) === 1, 'Brak historii przed rollback.');
+                throw $failure;
+            });
+        } catch (RuntimeException $exception) {
+            $this->check($exception === $failure, 'Nie przekazano wyjątku operacji.');
+        }
+        $this->check($this->pdo->inTransaction() && $before === $this->counts(), 'Nie wycofano zlecenia i historii.');
+
+        $id = $this->booking->book($this->client, $request);
+        $saved = $this->orders->findByIdForClient($id, 1);
+        $this->check($saved?->getStatus() === 'planned' && $saved->getStationNumber() === 1, 'Stan początkowy.');
+        $this->check($saved->getStartsAt() == $now->setTime(9, 0) && $saved->getEndsAt() == $now->setTime(11, 0),
+            'Nieprawidłowe godziny rezerwacji.');
+        $this->check($saved->getMechanicId() === null && $saved->getConfirmedAt() !== null, 'Potwierdzenie.');
+        $this->check($saved->getIssue() === str_repeat('ą', 497) . "a\nb", 'Opis 500 znaków po normalizacji.');
+        $this->check(array_column($this->orders->findStatusHistory($id, 1), 'status') === ['planned'], 'Historia.');
+
+        $fields = [
+            'carId' => (string) $car, 'serviceId' => (string) $brakes, 'day' => '2030-01-07',
+            'time' => '09:00', 'description' => '<b>test</b>', 'termsAccepted' => '1',
+        ];
+        $conflict = $this->refuseBooking($fields, 409);
+        $this->check(preg_match('/name="retry" value="([a-f0-9]+)"/', $conflict, $match) === 1,
+            'Brak możliwości ponownego wyboru dnia z zachowaniem opisu.');
+        $retry = ['retry' => $match[1], 'day' => '2030-01-08', 'serviceId' => (string) $brakes, 'carId' => (string) $car];
+        $this->check(str_contains($this->page($retry), '&lt;b&gt;test&lt;/b&gt;'), 'Opis po zmianie dnia.');
+        $retry['serviceId'] = (string) $geometry;
+        $this->check(!str_contains($this->page($retry), '&lt;b&gt;test&lt;/b&gt;'), 'Opis przy innej usłudze.');
+        $this->refuseBooking(['serviceId' => (string) $geometry] + $fields, 409);
+        $this->refuseBooking(['carId' => (string) $first->getId()] + $fields, 404);
+        $this->refuseBooking(['serviceId' => '999999'] + $fields, 404);
+
+        $next = $this->booking->book($other, new ReservationRequest(
+            $first->getId(), $brakes, '2030-01-07', '09:00', '', true,
+        ));
+        $this->check($this->orders->findByIdForClient($next, 2)?->getStationNumber() === 2, 'Drugi podnośnik.');
+        $this->refuseBooking(['carId' => (string) $second->getId()] + $fields, 409, $other);
+        foreach (['2030-01-06', '2030-01-13', '2030-01-14'] as $date) {
+            $this->refuseBooking(['day' => $date] + $fields, 409);
+        }
+        $this->refuseBooking(['time' => '06:00'] + $fields, 409);
+        foreach ([
+            ['time' => ['09:00']], ['time' => '09:30'], ['time' => '24:00'], ['day' => '2030-02-30'],
+            ['day' => '2030-1-07'], ['day' => []], ['carId' => '0'], ['serviceId' => ['1']],
+            ['termsAccepted' => ['1']], ['description' => str_repeat('ą', 501)],
+            ['description' => "a\0b"], ['description' => "\xff"], ['description' => []],
+        ] as $invalid) {
+            $this->refuseBooking($invalid + $fields, 422);
+        }
+        unset($fields['termsAccepted']);
+        $this->refuseBooking($fields, 422);
+    }
+
+    private function counts(): array
+    {
+        $statement = $this->pdo->prepare('SELECT (SELECT count(*) FROM orders), (SELECT count(*) FROM order_status_history)');
+        $statement->execute();
+
+        return $statement->fetch(PDO::FETCH_NUM);
+    }
+
+    private function refuseBooking(array $fields, int $status, ?Identity $client = null): string
+    {
+        $before = $this->counts();
+        $previous = $_POST;
+        $_POST = $fields + ['csrfToken' => $this->session->csrfToken()];
+        http_response_code(200);
+        ob_start();
+        try {
+            $this->controller($client)->store();
+            $this->check(http_response_code() === $status, 'Oczekiwano odmowy HTTP ' . $status);
+            $html = ob_get_contents();
+            if ($status !== 404) {
+                $this->check(str_contains($html, 'role="alert"'), 'Brak komunikatu formularza.');
+            }
+            if ($status === 409) {
+                $this->check(str_contains($html, 'Termin nie jest już dostępny. Wybierz inną godzinę.')
+                    && str_contains($html, '&lt;b&gt;test&lt;/b&gt;'), 'Komunikat lub opis po konflikcie.');
+            }
+        } finally {
+            ob_end_clean();
+            $_POST = $previous;
+        }
+        $this->check($before === $this->counts(), 'Odmowa zmieniła liczbę zleceń lub historii.');
+
+        return $html;
     }
 
     private function checkClientCars(): void
@@ -141,7 +259,7 @@ final class ReservationTest extends IntegrationTest
     {
         return new ReservationController(
             $client ?? $this->client, $this->session, $this->orders, $this->services,
-            $this->cars, $this->service, $this->availability, $this->clock,
+            $this->cars, $this->service, $this->availability, $this->clock, $this->booking,
         );
     }
 

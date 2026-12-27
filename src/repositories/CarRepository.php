@@ -31,6 +31,20 @@ final class CarRepository
         }
     }
 
+    public function lockOwned(int $carId, int $clientId): bool
+    {
+        try {
+            $statement = $this->pdo->prepare(
+                'SELECT id FROM cars WHERE id = :car_id AND owner_id = :client_id FOR UPDATE'
+            );
+            $statement->execute(['car_id' => $carId, 'client_id' => $clientId]);
+
+            return $statement->fetchColumn() !== false;
+        } catch (PDOException $exception) {
+            throw new DatabaseException('Nie udało się zablokować auta.', previous: $exception);
+        }
+    }
+
     public function createForOwner(Car $car): ?int
     {
         try {

@@ -17,11 +17,24 @@
         <h1 class="page-title">Zarezerwuj wizytę</h1>
         <?php $currentStep = 2; require __DIR__ . '/partials/reservation-steps.html.php'; ?>
 
+        <?php if ($bookingErrors): ?>
+            <ul class="slot-notice" role="alert">
+                <?php foreach ($bookingErrors as $field => $message): ?>
+                    <li id="booking-error-<?= htmlspecialchars($field, ENT_QUOTES, 'UTF-8') ?>">
+                        <?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+
         <form class="reservation-filter card" action="/reservation" method="get">
+            <?php if ($retry !== null): ?>
+                <input type="hidden" name="retry" value="<?= htmlspecialchars($retry, ENT_QUOTES, 'UTF-8') ?>">
+            <?php endif; ?>
             <?php if ($service): ?>
                 <div class="field">
                     <label class="field__label" for="service">Usługa</label>
-                    <select class="field__input" id="service" name="serviceId">
+                    <select class="field__input" id="service" name="serviceId"<?= isset($bookingErrors['serviceId']) ? ' aria-invalid="true" aria-describedby="booking-error-serviceId"' : '' ?>>
                         <?php foreach ($services as $option): ?>
                             <option value="<?= htmlspecialchars((string) $option->getId(), ENT_QUOTES, 'UTF-8') ?>"<?= $option === $service ? ' selected' : '' ?>><?= htmlspecialchars((string) $option->getName(), ENT_QUOTES, 'UTF-8') ?></option>
                         <?php endforeach; ?>
@@ -33,7 +46,7 @@
             <?php if ($car): ?>
                 <div class="field">
                     <label class="field__label" for="vehicle">Pojazd</label>
-                    <select class="field__input" id="vehicle" name="carId">
+                    <select class="field__input" id="vehicle" name="carId"<?= isset($bookingErrors['carId']) ? ' aria-invalid="true" aria-describedby="booking-error-carId"' : '' ?>>
                         <?php foreach ($cars as $vehicle): ?>
                             <option value="<?= htmlspecialchars((string) $vehicle->getId(), ENT_QUOTES, 'UTF-8') ?>"<?= $vehicle === $car ? ' selected' : '' ?>>
                                 <?= htmlspecialchars($vehicle->getPlate(), ENT_QUOTES, 'UTF-8') ?> ·
@@ -56,7 +69,7 @@
                     <legend>Dzień wizyty</legend>
                     <?php foreach ($days as $date => $info): ?>
                         <label class="choice choice--day">
-                            <input type="radio" name="day" value="<?= htmlspecialchars((string) $date, ENT_QUOTES, 'UTF-8') ?>"<?= $day === $date ? ' checked' : '' ?>>
+                            <input type="radio" name="day"<?= isset($bookingErrors['day']) ? ' aria-invalid="true" aria-describedby="booking-error-day"' : '' ?> value="<?= htmlspecialchars((string) $date, ENT_QUOTES, 'UTF-8') ?>"<?= $day === $date ? ' checked' : '' ?>>
                             <time class="choice__value" datetime="<?= htmlspecialchars((string) $date, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((string) $info['weekday'], ENT_QUOTES, 'UTF-8') ?> <?= htmlspecialchars((string) $info['label'], ENT_QUOTES, 'UTF-8') ?></time>
                             <small class="choice__hint"><?= htmlspecialchars((string) $info['count'], ENT_QUOTES, 'UTF-8') ?></small>
                         </label>
@@ -89,7 +102,7 @@
                             <legend>Godziny wizyty · <?= htmlspecialchars((string) $days[$day]['label'], ENT_QUOTES, 'UTF-8') ?></legend>
                             <?php foreach ($times as $start => $end): ?>
                                 <label class="choice choice--slot">
-                                    <input type="radio" name="time" value="<?= htmlspecialchars((string) $start, ENT_QUOTES, 'UTF-8') ?>"<?= $hint === $start ? ' checked' : '' ?> required>
+                                    <input type="radio" name="time"<?= isset($bookingErrors['time']) ? ' aria-invalid="true" aria-describedby="booking-error-time"' : '' ?> value="<?= htmlspecialchars((string) $start, ENT_QUOTES, 'UTF-8') ?>"<?= $hint === $start ? ' checked' : '' ?> required>
                                     <span class="choice__value"><?= htmlspecialchars((string) $start, ENT_QUOTES, 'UTF-8') ?>–<?= htmlspecialchars((string) $end, ENT_QUOTES, 'UTF-8') ?></span>
                                 </label>
                             <?php endforeach; ?>
@@ -98,7 +111,8 @@
                         <p>Brak wolnych godzin w tym dniu. Wybierz inny dzień lub usługę i odśwież terminy.</p>
                     <?php endif; ?>
                     <h2 class="card__heading"><label for="issue-description">Co się dzieje z autem?</label></h2>
-                    <textarea id="issue-description" name="description" rows="4" maxlength="500" aria-describedby="issue-limit"></textarea>
+                    <textarea id="issue-description" name="description" rows="4" maxlength="500" aria-describedby="issue-limit<?= isset($bookingErrors['description']) ? ' booking-error-description' : '' ?>"
+                        <?= isset($bookingErrors['description']) ? 'aria-invalid="true"' : '' ?>><?= htmlspecialchars($description, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea>
                     <p class="note" id="issue-limit">Maksymalnie 500 znaków.</p>
                 </section>
 
@@ -123,11 +137,11 @@
                         </div>
                     </dl>
                     <label class="consent">
-                        <input type="checkbox" name="termsAccepted" value="1" required>
+                        <input type="checkbox" name="termsAccepted"<?= isset($bookingErrors['termsAccepted']) ? ' aria-invalid="true" aria-describedby="booking-error-termsAccepted"' : '' ?> value="1"<?= $accepted ? ' checked' : '' ?> required>
                         Akceptuję regulamin warsztatu
                     </label>
-                    <button class="button" type="submit" disabled>Potwierdzam rezerwację</button>
-                    <p class="summary__footnote">Zapisy online są jeszcze wyłączone. Wybór godziny nie blokuje terminu.</p>
+                    <button class="button" type="submit"<?= $times ? '' : ' disabled' ?>>Potwierdzam rezerwację</button>
+                    <p class="summary__footnote">Termin zostanie zapisany po potwierdzeniu rezerwacji.</p>
                 </aside>
             </form>
         <?php endif; ?>

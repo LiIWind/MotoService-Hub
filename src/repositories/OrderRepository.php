@@ -39,6 +39,37 @@ final class OrderRepository
         $this->timezone = new DateTimeZone('Europe/Warsaw');
     }
 
+    public function tryCreateReservation(
+        int $carId,
+        int $serviceId,
+        int $stationId,
+        DateTimeImmutable $start,
+        DateTimeImmutable $end,
+        string $issue,
+    ): ?int {
+        try {
+            $statement = $this->pdo->prepare(<<<'SQL'
+                INSERT INTO orders (car_id, service_id, station_id, starts_at, ends_at, issue, confirmed_at)
+                VALUES (:car_id, :service_id, :station_id, :start, :end, :issue, CURRENT_TIMESTAMP)
+                ON CONFLICT ON CONSTRAINT orders_station_overlap DO NOTHING
+                RETURNING id
+                SQL);
+            $statement->execute([
+                'car_id' => $carId,
+                'service_id' => $serviceId,
+                'station_id' => $stationId,
+                'start' => $start->format(DATE_ATOM),
+                'end' => $end->format(DATE_ATOM),
+                'issue' => $issue,
+            ]);
+            $id = $statement->fetchColumn();
+
+            return $id === false ? null : (int) $id;
+        } catch (PDOException $exception) {
+            throw new DatabaseException('Nie udało się zapisać rezerwacji.', previous: $exception);
+        }
+    }
+
     public function findById(int $id): ?Order
     {
         $orders = $this->fetchOrders('WHERE o.id = :id', ['id' => $id]);

@@ -29,7 +29,9 @@ use App\Service\AuthService;
 use App\Service\AuthorizationService;
 use App\Service\AvailabilityService;
 use App\Service\CarService;
+use App\Service\ReservationService;
 use App\Service\SessionService;
+use App\Transaction;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -67,10 +69,13 @@ $routing = new Routing([
             new OpeningHoursRepository($pdo), new StationRepository($pdo), $orders,
         );
         $clock = static fn (): DateTimeImmutable => new DateTimeImmutable('now', new DateTimeZone('Europe/Warsaw'));
+        $reservationService = new ReservationService(
+            new Transaction($pdo), $cars, $services, $orders, $availability, $clock,
+        );
 
         return new ReservationController(
             $client, $session, $orders, $services, $cars, new CarService($cars),
-            $availability, $clock,
+            $availability, $clock, $reservationService,
         );
     },
     OrderController::class => static fn () => new OrderController(
@@ -97,6 +102,7 @@ $routing = new Routing([
 ]);
 
 $routing->get('/reservation', ReservationController::class, 'index');
+$routing->post('/reservation', ReservationController::class, 'store');
 $routing->post('/reservation/car', ReservationController::class, 'addCar');
 $routing->get('/reservation/{id}', ReservationController::class, 'show');
 $routing->get('/login', SecurityController::class, 'login');

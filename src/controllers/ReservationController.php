@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Model\Car;
 use App\Model\Identity;
+use App\Model\ReservationRequest;
 use App\Model\Service;
 use App\Repository\CarRepository;
 use App\Repository\OrderRepository;
@@ -13,6 +14,7 @@ use App\Repository\ServiceRepository;
 use App\Service\AvailabilityService;
 use App\Service\CarService;
 use App\Service\ClientRequestException;
+use App\Service\ReservationService;
 use App\Service\SessionService;
 use App\VisitProgress;
 use Closure;
@@ -29,6 +31,7 @@ final class ReservationController extends AppController
         private readonly CarService $carService,
         private readonly AvailabilityService $availability,
         private readonly Closure $clock,
+        private readonly ReservationService $booking,
     ) {
     }
 
@@ -69,21 +72,91 @@ final class ReservationController extends AppController
         }
     }
 
+    public function store(): void
+    {
+        $this->session->verifyCsrfToken($_POST['csrfToken'] ?? null);
+        $fields = array_intersect_key($_POST, array_flip(['carId', 'serviceId', 'day', 'time', 'description']));
+        $accepted = ($_POST['termsAccepted'] ?? null) === '1';
+
+        try {
+            $request = $this->bookingRequest($fields, $accepted);
+            $id = $this->booking->book($this->client, $request);
+            $this->session->forgetIssue();
+            $this->redirect('/reservation/' . $id);
+        } catch (ClientRequestException $error) {
+            if ($error->getCode() === 404) {
+                $this->renderNotFound();
+
+                return;
+            }
+            http_response_code($error->getCode());
+            if ($error->getCode() === 409 && $request->getDescription() !== '') {
+                $fields['retry'] = $this->session->rememberIssue(
+                    $request->getCarId(), $request->getServiceId(), $request->getDescription(),
+                );
+            }
+            $this->renderForm(
+                array_filter($fields, 'is_string'),
+                bookingErrors: $error->getErrors(),
+                accepted: $accepted,
+            );
+        }
+    }
+
+    private function bookingRequest(array $fields, bool $accepted): ReservationRequest
+    {
+        $carId = $this->positiveId($fields['carId'] ?? null);
+        $serviceId = $this->positiveId($fields['serviceId'] ?? null);
+        $errors = [];
+        if ($carId === null) {
+            $errors['carId'] = 'Wybierz pojazd.';
+        }
+        if ($serviceId === null) {
+            $errors['serviceId'] = 'Wybierz usługę.';
+        }
+        foreach (['day', 'time', 'description'] as $name) {
+            if (!is_string($fields[$name] ?? '')) {
+                $errors[$name] = 'Podaj pojedynczą wartość.';
+            }
+        }
+        if ($errors !== []) {
+            throw new ClientRequestException(422, $errors);
+        }
+
+        return new ReservationRequest(
+            $carId, $serviceId, $fields['day'] ?? '', $fields['time'] ?? '', $fields['description'] ?? '', $accepted,
+        );
+    }
+
     private function renderForm(
         array $query,
         array $values = [],
         array $errors = [],
+        array $bookingErrors = [],
+        bool $accepted = false,
     ): void {
         $now = ($this->clock)();
         $services = $this->services->findAll();
         $cars = $this->cars->findByOwnerId($this->client->getId());
-        $service = $this->selection($services, $query, 'serviceId');
-        $car = $this->selection($cars, $query, 'carId');
+        $service = $this->selection($services, $query, 'serviceId', $bookingErrors !== []);
+        $car = $this->selection($cars, $query, 'carId', $bookingErrors !== []);
         $canChooseTime = $service !== null && $car !== null;
+        $retry = $query['retry'] ?? null;
+        $previousIssue = $canChooseTime && is_string($retry)
+            ? $this->session->previousIssue($retry, $car->getId(), $service->getId()) : null;
         $slots = $canChooseTime
             ? $this->availability->slots($service, $car->getId(), $now)
             : array_fill_keys(array_keys($this->availability->days($now)), []);
 
+        if ($bookingErrors !== []) {
+            // Po odrzuceniu POST zachowujemy tylko wybory pasujące do aktualnej listy.
+            if (!isset($slots[$query['day'] ?? ''])) {
+                unset($query['day'], $query['time']);
+            }
+            if (isset($bookingErrors['time']) || !ReservationService::validTime($query['time'] ?? '')) {
+                unset($query['time']);
+            }
+        }
         $this->render('reservation-form', [
             'pageTitle' => 'Rezerwacja wizyty',
             'activeNav' => 'board',
@@ -93,13 +166,17 @@ final class ReservationController extends AppController
             'service' => $service,
             'car' => $car,
             'price' => $service ? $this->formatMoney($service->getBasePriceInGrosze()) : null,
+            'bookingErrors' => $bookingErrors,
+            'retry' => $previousIssue !== null ? $retry : null,
+            'description' => $bookingErrors ? ($query['description'] ?? '') : ($previousIssue ?? ''),
+            'accepted' => $accepted,
             'carValues' => $values,
             'carErrors' => $errors,
         ] + $this->schedule($slots, $query, $canChooseTime, $now));
     }
 
     /** @param list<Service>|list<Car> $items */
-    private function selection(array $items, array $query, string $key): Service|Car|null
+    private function selection(array $items, array $query, string $key, bool $recover): Service|Car|null
     {
         if (!array_key_exists($key, $query)) {
             return $items[0] ?? null;
@@ -111,6 +188,9 @@ final class ReservationController extends AppController
             }
         }
 
+        if ($recover) {
+            return $items[0] ?? null;
+        }
         throw new ClientRequestException(404);
     }
 
@@ -124,7 +204,7 @@ final class ReservationController extends AppController
             }
         }
         $hint = $query['time'] ?? null;
-        if ($hint !== null && (!is_string($hint) || !preg_match('/\A(?:[01][0-9]|2[0-3]):00\z/', $hint))) {
+        if ($hint !== null && (!is_string($hint) || !ReservationService::validTime($hint))) {
             throw new ClientRequestException(404);
         }
 

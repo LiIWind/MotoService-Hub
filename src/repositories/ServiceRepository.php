@@ -49,8 +49,19 @@ final class ServiceRepository
 
     public function findById(int $id): ?Service
     {
+        return $this->fetchService($id, false);
+    }
+
+    public function findForBooking(int $id): ?Service
+    {
+        return $this->fetchService($id, true);
+    }
+
+    private function fetchService(int $id, bool $forBooking): ?Service
+    {
         try {
-            $statement = $this->pdo->prepare(self::SELECT_SERVICE . ' WHERE id = :id');
+            $lock = $forBooking ? ' FOR SHARE' : '';
+            $statement = $this->pdo->prepare(self::SELECT_SERVICE . ' WHERE id = :id' . $lock);
             $statement->execute(['id' => $id]);
             $row = $statement->fetch(PDO::FETCH_ASSOC);
 

@@ -13,7 +13,9 @@ use App\Service\AvailabilityService;
 use App\Service\CarService;
 use App\Repository\ServiceRepository;
 use App\Repository\UserRepository;
+use App\Service\ReservationService;
 use App\Service\SessionService;
+use App\Transaction;
 use App\VisitProgress;
 use App\Repository\OrderRepository;
 
@@ -44,10 +46,13 @@ final class ClientVisitsTest extends IntegrationTest
             new OpeningHoursRepository($this->pdo), new StationRepository($this->pdo), $orders,
         );
         $clock = static fn (): DateTimeImmutable => new DateTimeImmutable('2030-01-07 06:30', new DateTimeZone('Europe/Warsaw'));
+        $reservationService = new ReservationService(
+            new Transaction($this->pdo), $cars, $services, $orders, $availability, $clock,
+        );
 
         $booking = fn (int $id) => new ReservationController(
             $identity($id), $session, $orders, $services, $cars, new CarService($cars),
-            $availability, $clock,
+            $availability, $clock, $reservationService,
         );
 
         $page = $this->render($visits(1)->index(...));
