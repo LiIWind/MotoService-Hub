@@ -50,6 +50,10 @@ $routing = new Routing([
     SecurityController::class => static fn () => new SecurityController($auth, $session),
     DefaultController::class => static fn () => new DefaultController(
         new ServiceRepository($database()), $auth->currentUser(), $session->csrfToken(),
+        new AvailabilityService(
+            new OpeningHoursRepository($database()), new StationRepository($database()), new OrderRepository($database()),
+        ),
+        new DateTimeImmutable('now', new DateTimeZone('Europe/Warsaw')),
     ),
     VisitController::class => static function () use ($access, $session, $database): VisitController {
         $client = $access('client');

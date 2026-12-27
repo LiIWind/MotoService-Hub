@@ -43,6 +43,72 @@ final class AvailabilityService
         return $days;
     }
 
+    public function publicBoard(WorkshopCalendar $calendar, DateTimeImmutable $now): array
+    {
+        $hours = $calendar->hourLabels();
+        $occupancy = $this->orders->findOccupancy($calendar->getOpensAt(), $calendar->getClosesAt(), null);
+        $busy = [];
+        foreach ($occupancy as $entry) {
+            $block = $calendar->bookingSlot($entry['start'], $entry['end']);
+            if ($block !== null) {
+                // Linie siatki kalendarza zaczynają się od 1, indeksy godzin od 0.
+                $busy[$entry['stationId']][$block['start'] - 1] = [
+                    'hours' => $block['end'] - $block['start'],
+                    'job' => $entry['shortName'],
+                ];
+            }
+        }
+
+        $stations = [];
+        $freeHours = 0;
+        foreach ($this->stations->findAll() as $station) {
+            $slots = $this->stationSlots($calendar, $busy[$station->getId()] ?? [], $now);
+            $freeHours += count(array_filter($slots, static fn (array $slot): bool => $slot['status'] === 'free'));
+            $stations[] = [
+                'name' => 'Stanowisko ' . $station->getNumber(),
+                'equipment' => self::equipmentName($station->getType()),
+                'slots' => $slots,
+            ];
+        }
+
+        return ['boardHours' => $hours, 'stations' => $stations, 'freeHours' => $freeHours];
+    }
+
+    public static function equipmentName(string $type): string
+    {
+        return match ($type) {
+            'lift' => 'podnośnik kolumnowy',
+            'alignment' => 'geometria kół',
+            'tyres' => 'opony i diagnostyka',
+        };
+    }
+
+    private function stationSlots(WorkshopCalendar $calendar, array $busy, DateTimeImmutable $now): array
+    {
+        $slots = [];
+        $start = $calendar->getOpensAt();
+        $column = 0;
+        while ($start < $calendar->getClosesAt()) {
+            $block = $busy[$column] ?? null;
+            $hours = $block['hours'] ?? 1;
+            $end = $start->add(new DateInterval("PT{$hours}H"));
+            $slot = [
+                'start' => $start->format('H:i'),
+                'end' => $end->format('H:i'),
+                'hours' => $hours,
+                'status' => $block !== null ? 'busy' : ($start > $now ? 'free' : 'unavailable'),
+            ];
+            if ($block !== null) {
+                $slot['job'] = $block['job'];
+            }
+            $slots[] = $slot;
+            $column += $hours;
+            $start = $end;
+        }
+
+        return $slots;
+    }
+
     /** @return array<string, list<ReservationSlot>> */
     public function slots(Service $service, int $carId, DateTimeImmutable $now): array
     {

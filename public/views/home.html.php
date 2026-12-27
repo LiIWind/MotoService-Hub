@@ -27,7 +27,7 @@
                                 <?php $themeTogglePlace = 'hero'; require __DIR__ . '/partials/theme-toggle.html.php'; ?>
                             </div>
                             <h1 class="hero__title">Serwis aut z rezerwacją online</h1>
-                            <p class="hero__lead">Wybierz usługę i wolną godzinę, dodaj zdjęcie usterki, a postęp naprawy śledź tutaj.</p>
+                            <p class="hero__lead">Sprawdź wolne godziny, umów wizytę i śledź status naprawy na swoim koncie.</p>
                             <a class="button hero__action" href="<?= htmlspecialchars($reservationUrl, ENT_QUOTES, 'UTF-8') ?>"><?= $staff ? 'Panel warsztatu' : 'Zarezerwuj termin' ?></a>
                             <nav class="hero__nav" aria-label="Główna">
                                 <ul>
@@ -62,77 +62,81 @@
     <main>
         <section class="slots" id="tablica" aria-labelledby="board-heading">
             <div class="slots__intro">
-                <h2 class="home-title slots__title" id="board-heading">Tablica stanowisk, wtorek 3 listopada</h2>
+                <h2 class="home-title slots__title" id="board-heading">Tablica stanowisk</h2>
                 <div class="slots__side">
-                    <p class="home-lead">
-                        Cztery stanowiska, godziny od 7 do 18. Ciemne pola są zajęte, jasne są wolne.
-                        Kliknij wolną godzinę, żeby zacząć rezerwację: zablokujemy ją dla Ciebie na 10 minut.
-                    </p>
-                    <nav aria-label="Dzień tablicy">
-                        <ul class="day-tabs">
-                            <li><a class="day-tabs__link" href="#tablica">Pn 2</a></li>
-                            <li><a class="day-tabs__link" href="#tablica" aria-current="date">Wt 3</a></li>
-                            <li><a class="day-tabs__link" href="#tablica">Śr 4</a></li>
-                            <li><a class="day-tabs__link" href="#tablica">Cz 5</a></li>
-                        </ul>
-                    </nav>
+                    <?php if ($boardDate === null): ?>
+                        <p class="home-lead">Brak harmonogramu na najbliższe dni. Sprawdź dostępne usługi poniżej.</p>
+                    <?php else: ?>
+                        <p class="home-lead">
+                            <?= htmlspecialchars($boardDate . ' · ' . $openingHours, ENT_QUOTES, 'UTF-8') ?><br>
+                            Wolna godzina to propozycja. Po wyborze usługi i auta sprawdzimy, czy któreś stanowisko jest wolne przez cały czas wizyty.
+                        </p>
+                        <nav aria-label="Dzień tablicy">
+                            <ul class="day-tabs">
+                                <?php foreach ($tabs as $tab): ?>
+                                    <li><a class="day-tabs__link" href="<?= htmlspecialchars($tab['url'], ENT_QUOTES, 'UTF-8') ?>"<?= $tab['current'] ? ' aria-current="date"' : '' ?>><?= htmlspecialchars($tab['label'], ENT_QUOTES, 'UTF-8') ?></a></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </nav>
+                    <?php endif; ?>
                 </div>
             </div>
-            <div class="slots__scroll" role="region" aria-labelledby="board-heading" tabindex="0">
-                <table class="slots__table">
-                    <caption class="visually-hidden">Wolne i zajęte godziny na stanowiskach we wtorek 3 listopada</caption>
-                    <thead>
-                        <tr>
-                            <th class="slots__day" scope="col">Wt, 3 listopada</th>
-                            <?php foreach ($boardHours as $hour): ?>
-                                <th class="slots__hour" scope="col"><?= htmlspecialchars($hour, ENT_QUOTES, 'UTF-8') ?></th>
-                            <?php endforeach; ?>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($stations as $station): ?>
-                            <tr class="slots__row">
-                                <th class="slots__station" scope="row"><?= htmlspecialchars($station['name'], ENT_QUOTES, 'UTF-8') ?> <small><?= htmlspecialchars($station['equipment'], ENT_QUOTES, 'UTF-8') ?></small></th>
-                                <?php foreach ($station['slots'] as $slot): ?>
-                                    <?php $time = htmlspecialchars($slot['start'] . '–' . $slot['end'], ENT_QUOTES, 'UTF-8'); ?>
-                                    <td class="slot slot--<?= htmlspecialchars($slot['status'], ENT_QUOTES, 'UTF-8') ?>"<?= $slot['hours'] > 1 ? ' colspan="' . (int) $slot['hours'] . '"' : '' ?>>
-                                        <?php if ($slot['status'] === 'free'): ?>
-                                            <a href="<?= htmlspecialchars($reservationUrl, ENT_QUOTES, 'UTF-8') ?>"><span class="slot__time"><?= htmlspecialchars($slot['start'], ENT_QUOTES, 'UTF-8') ?></span> wolne</a>
-                                        <?php elseif ($slot['status'] === 'selected'): ?>
-                                            <strong><?= $time ?></strong> <small>wybrane przez Ciebie</small>
-                                        <?php else: ?>
-                                            <span class="slot__time"><?= $time ?></span>
-                                            <?= htmlspecialchars($slot['plate'], ENT_QUOTES, 'UTF-8') ?> <small><?= htmlspecialchars($slot['job'], ENT_QUOTES, 'UTF-8') ?></small>
-                                        <?php endif; ?>
-                                    </td>
+            <?php if ($boardDate !== null): ?>
+                <div class="slots__scroll" role="region" aria-labelledby="board-heading" tabindex="0">
+                    <table class="slots__table">
+                        <caption class="visually-hidden">Wolne i zajęte godziny na stanowiskach <?= htmlspecialchars($boardDate, ENT_QUOTES, 'UTF-8') ?></caption>
+                        <thead>
+                            <tr>
+                                <th class="slots__day" scope="col"><?= htmlspecialchars($boardDate, ENT_QUOTES, 'UTF-8') ?></th>
+                                <?php foreach ($boardHours as $hour): ?>
+                                    <th class="slots__hour" scope="col"><?= htmlspecialchars($hour, ENT_QUOTES, 'UTF-8') ?></th>
                                 <?php endforeach; ?>
                             </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-            <p class="slots__summary">Wolnych godzin we wtorek: <?= (int) $freeHours ?> · stanowisko 2, 9:00–11:00 czeka na Ciebie</p>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($stations as $station): ?>
+                                <tr class="slots__row">
+                                    <th class="slots__station" scope="row"><?= htmlspecialchars($station['name'], ENT_QUOTES, 'UTF-8') ?> <small><?= htmlspecialchars($station['equipment'], ENT_QUOTES, 'UTF-8') ?></small></th>
+                                    <?php foreach ($station['slots'] as $slot): ?>
+                                        <?php $time = htmlspecialchars($slot['start'] . '–' . $slot['end'], ENT_QUOTES, 'UTF-8'); ?>
+                                        <td class="slot slot--<?= htmlspecialchars($slot['status'], ENT_QUOTES, 'UTF-8') ?>"<?= $slot['hours'] > 1 ? ' colspan="' . (int) $slot['hours'] . '"' : '' ?>>
+                                            <?php if ($slot['status'] === 'free'): ?>
+                                                <a href="<?= htmlspecialchars($timeUrls[$slot['start']], ENT_QUOTES, 'UTF-8') ?>" aria-label="<?= $time ?> wolne"><span class="slot__time"><?= htmlspecialchars($slot['start'], ENT_QUOTES, 'UTF-8') ?></span> wolne</a>
+                                            <?php elseif ($slot['status'] === 'unavailable'): ?>
+                                                <span class="slot__time"><?= $time ?></span> po czasie
+                                            <?php else: ?>
+                                                <span class="slot__time"><?= $time ?></span>
+                                                zajęte <small><?= htmlspecialchars($slot['job'], ENT_QUOTES, 'UTF-8') ?></small>
+                                            <?php endif; ?>
+                                        </td>
+                                    <?php endforeach; ?>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="slots__summary">Wolne godziny łącznie na wszystkich stanowiskach · <?= (int) $freeHours ?></p>
+            <?php endif; ?>
         </section>
 
         <section class="process" aria-labelledby="process-heading">
-            <h2 class="home-title process__title" id="process-heading">Od opisu usterki do odbioru auta</h2>
+            <h2 class="home-title process__title" id="process-heading">Jak umówić wizytę</h2>
             <p class="home-lead process__lead">
-                Bez telefonów i karteczek: wszystko, co powiesz o aucie, trafia do jednego zlecenia
-                przypiętego do jednej godziny na jednym stanowisku.
+                Zaloguj się, wybierz auto i usługę, a potem sprawdź dostępne terminy.
             </p>
             <svg class="process__diagram" viewBox="0 0 1416 315" aria-hidden="true" focusable="false"><use href="/images/process-diagram.svg#process"></use></svg>
             <ol class="process__steps">
                 <li class="process__step">
-                    <h3 class="process__step-title">Opisujesz</h3>
-                    <p class="process__step-text">Usterka własnymi słowami i zdjęcie z telefonu. Mechanik zobaczy je przed wizytą.</p>
+                    <h3 class="process__step-title">Wybierasz</h3>
+                    <p class="process__step-text">Dodaj auto lub wybierz je z listy. Przy usłudze znajdziesz cenę i czas pracy.</p>
                 </li>
                 <li class="process__step">
-                    <h3 class="process__step-title">Blokujemy</h3>
-                    <p class="process__step-text">Godzina i stanowisko są Twoje od chwili wyboru. Nikt inny ich nie zarezerwuje.</p>
+                    <h3 class="process__step-title">Rezerwujesz</h3>
+                    <p class="process__step-text">Wybierz godzinę i opisz problem. Przy zapisie ponownie sprawdzimy termin i przydzielimy stanowisko.</p>
                 </li>
                 <li class="process__step">
-                    <h3 class="process__step-title">Oddajemy</h3>
-                    <p class="process__step-text">Gdy auto jest gotowe, dostajesz e-mail z kosztorysem i godziną odbioru.</p>
+                    <h3 class="process__step-title">Sprawdzasz</h3>
+                    <p class="process__step-text">Po zapisaniu rezerwacji zobaczysz szczegóły wizyty. Wrócisz do nich w zakładce Moje wizyty.</p>
                 </li>
             </ol>
         </section>
@@ -144,30 +148,30 @@
                     <span class="updates__title-line updates__title-line--end">z Twoim autem</span>
                 </h2>
                 <div class="updates__footer">
-                    <p class="updates__lead">Każda zmiana przy podnośniku trafia do Ciebie od razu. Nie musisz dzwonić, żeby zapytać, czy już.</p>
+                    <p class="updates__lead">W zakładce Moje wizyty znajdziesz terminy i szczegóły napraw swoich aut.</p>
                     <a class="button button--outline updates__action" href="#status">Sprawdź status naprawy</a>
                 </div>
             </div>
             <div class="updates__list">
                 <article class="update">
-                    <h3 class="update__title">Potwierdzenie e-mailem</h3>
-                    <p class="update__text">Zaraz po rezerwacji dostajesz e-mail z godziną, stanowiskiem i wstępnym kosztem.</p>
-                    <p class="update__tags">termin, stanowisko, koszt</p>
+                    <h3 class="update__title">Termin wizyty</h3>
+                    <p class="update__text">Sprawdź, kiedy przywieźć auto i ile czasu przewidziano na usługę.</p>
+                    <p class="update__tags">dzień, godzina, czas pracy</p>
                 </article>
                 <article class="update">
-                    <h3 class="update__title">Przypomnienie dzień wcześniej</h3>
-                    <p class="update__text">Dzień przed wizytą przypominamy o godzinie. Rezerwacja niepotwierdzona w 24 h wraca na tablicę.</p>
-                    <p class="update__tags">e-mail, 24 h, zwolnienie godziny</p>
+                    <h3 class="update__title">Dane auta</h3>
+                    <p class="update__text">Jeśli masz kilka aut, numer rejestracyjny pomoże Ci znaleźć właściwą wizytę.</p>
+                    <p class="update__tags">marka, model, rejestracja</p>
                 </article>
                 <article class="update">
-                    <h3 class="update__title">Status na żywo</h3>
-                    <p class="update__text">Mechanik zmienia status przy podnośniku, a Ty widzisz go od razu, bez odświeżania strony.</p>
-                    <p class="update__tags">przyjęte, w trakcie, gotowe</p>
+                    <h3 class="update__title">Status naprawy</h3>
+                    <p class="update__text">Otwórz szczegóły wizyty, żeby sprawdzić aktualny etap pracy.</p>
+                    <p class="update__tags">status, usługa</p>
                 </article>
                 <article class="update">
-                    <h3 class="update__title">Zgoda przed każdą dopłatą</h3>
-                    <p class="update__text">Jeśli trzeba wymienić coś więcej, mechanik pyta Cię o zgodę i podaje cenę, zanim cokolwiek zrobi.</p>
-                    <p class="update__tags">pytanie, cena, Twoja decyzja</p>
+                    <h3 class="update__title">Kosztorys</h3>
+                    <p class="update__text">Gdy warsztat przygotuje kosztorys, w szczegółach wizyty zobaczysz pozycje i ich łączną wartość.</p>
+                    <p class="update__tags">pozycje, kwoty, suma</p>
                 </article>
             </div>
         </section>
@@ -180,44 +184,44 @@
                 <!-- Wspólny atrybut name pozwala rozłożyć tylko jedną kartę naraz. -->
                 <div class="services__deck">
                     <?php foreach ($serviceCards as $index => $card): ?>
-                        <details class="service" name="services"<?= $index === $openCard ? ' open' : '' ?>>
-                            <summary class="service__name"><?= htmlspecialchars($card['service']->getName(), ENT_QUOTES, 'UTF-8') ?></summary>
+                        <details class="service" name="services"<?= $index === 0 ? ' open' : '' ?>>
+                            <summary class="service__name"><?= htmlspecialchars($card['name'], ENT_QUOTES, 'UTF-8') ?></summary>
                             <div class="service__body">
-                                <p class="service__text"><?= htmlspecialchars($card['service']->getDescription(), ENT_QUOTES, 'UTF-8') ?></p>
+                                <p class="service__text"><?= htmlspecialchars($card['description'], ENT_QUOTES, 'UTF-8') ?></p>
                                 <p class="service__details">
                                     <?= htmlspecialchars($card['details'], ENT_QUOTES, 'UTF-8') ?>
-                                    <a class="service__link" href="<?= htmlspecialchars($reservationUrl, ENT_QUOTES, 'UTF-8') ?>"><?= $staff ? 'Tablica' : 'Zarezerwuj' ?></a>
+                                    <a class="service__link" href="<?= htmlspecialchars($card['url'], ENT_QUOTES, 'UTF-8') ?>"><?= $staff ? 'Tablica' : 'Zarezerwuj' ?></a>
                                 </p>
                             </div>
                         </details>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
-            <p class="services__more"><?= htmlspecialchars($serviceCountLabel, ENT_QUOTES, 'UTF-8') ?> w cenniku <a href="#uslugi">Pełny cennik</a></p>
+            <p class="services__more"><?= htmlspecialchars($serviceCountLabel, ENT_QUOTES, 'UTF-8') ?> w cenniku <a href="<?= htmlspecialchars($reservationUrl, ENT_QUOTES, 'UTF-8') ?>"><?= $staff ? 'Panel warsztatu' : 'Wybierz usługę' ?></a></p>
         </section>
 
         <section class="faq" id="pytania" aria-labelledby="faq-heading">
             <h2 class="faq__title" id="faq-heading">Pytania przed wizytą</h2>
             <dl class="faq__list">
                 <div class="faq__item">
-                    <dt class="faq__question">Co, jeśli nie potwierdzę rezerwacji?</dt>
-                    <dd class="faq__answer">Po rezerwacji wysyłamy e-mail z linkiem. Jeśli nie klikniesz go w ciągu 24 godzin, rezerwacja wygasa, a godzina wraca na tablicę dla innych.</dd>
+                    <dt class="faq__question">Czy kliknięcie godziny rezerwuje termin?</dt>
+                    <dd class="faq__answer">Godzina na tablicy to podpowiedź. Rezerwacja jest ważna dopiero po pomyślnym zapisie formularza.</dd>
                 </div>
                 <div class="faq__item">
-                    <dt class="faq__question">Jakie zdjęcia warto dodać?</dt>
-                    <dd class="faq__answer">Miejsce usterki, kontrolkę na desce rozdzielczej albo dowód rejestracyjny. Wystarczą zdjęcia z telefonu: JPG, PNG lub WebP do 5 MB, najwyżej cztery.</dd>
+                    <dt class="faq__question">Dlaczego w formularzu widzę mniej godzin?</dt>
+                    <dd class="faq__answer">Usługa wymaga odpowiedniego sprzętu i wystarczająco długiej przerwy między wizytami. Sprawdzamy też, czy auto nie ma w tym czasie innej wizyty.</dd>
                 </div>
                 <div class="faq__item">
-                    <dt class="faq__question">Czy mogę zmienić godzinę?</dt>
-                    <dd class="faq__answer">Tak, do 12 godzin przed wizytą, w zakładce Moje wizyty. Poprzednia godzina od razu wraca na tablicę.</dd>
+                    <dt class="faq__question">Czy mogę wybrać stanowisko?</dt>
+                    <dd class="faq__answer">Warsztat przydziela dostępne stanowisko przy zapisie rezerwacji.</dd>
                 </div>
                 <div class="faq__item">
-                    <dt class="faq__question">Kiedy dowiem się, ile zapłacę?</dt>
-                    <dd class="faq__answer">Wstępny koszt widzisz przy rezerwacji. Jeśli mechanik znajdzie coś więcej, zapyta o zgodę, zanim cokolwiek wymieni. Pełny kosztorys przychodzi e-mailem razem ze statusem Gotowe do odbioru.</dd>
+                    <dt class="faq__question">Jak umówić kolejne auto?</dt>
+                    <dd class="faq__answer">W formularzu rezerwacji dodaj auto do konta, a potem wybierz dla niego usługę i termin.</dd>
                 </div>
                 <div class="faq__item">
-                    <dt class="faq__question">Co, jeśli nie zdążę odebrać auta do 18:00?</dt>
-                    <dd class="faq__answer">Auto zostaje na zamkniętym placu. Odbierzesz je następnego dnia od 7:00, bez dodatkowych opłat.</dd>
+                    <dt class="faq__question">Gdzie znajdę cenę?</dt>
+                    <dd class="faq__answer">Cennik podaje ceny początkowe. Kosztorys przygotowany przez warsztat znajdziesz w szczegółach wizyty.</dd>
                 </div>
             </dl>
         </section>
@@ -240,7 +244,7 @@
                 <?= $staff ? 'Zlecenia warsztatu' : ($logoutToken === null ? 'Zaloguj się' : 'Moje wizyty') ?>
             </a>
             <div class="status-check__notes">
-                <p>ul. Józefa Dietla 12, Kraków · Pn–Pt 7–18, Sob 8–14 · 12 345 67 89</p>
+                <p>ul. Józefa Dietla 12, Kraków · 12 345 67 89</p>
             </div>
         </section>
     </main>
@@ -289,7 +293,7 @@
                 <a href="tel:+48123456789">12 345 67 89</a> ·
                 <a href="mailto:warsztat@motoservice.pl">warsztat@motoservice.pl</a>
             </address>
-            <p class="home-footer__hours">Pn–Pt 7:00–18:00 · Sob 8:00–14:00</p>
+            <p class="home-footer__hours"><a href="#tablica">Sprawdź godziny otwarcia</a></p>
         </div>
         <div class="home-footer__legal">
             <p>© 2026 MotoService Hub</p>
