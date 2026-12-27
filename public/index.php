@@ -27,6 +27,8 @@ use App\Routing;
 use App\Service\AccessDenied;
 use App\Service\AuthService;
 use App\Service\AuthorizationService;
+use App\Service\AvailabilityService;
+use App\Service\CarService;
 use App\Service\SessionService;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
@@ -57,7 +59,19 @@ $routing = new Routing([
         $client = $access('client');
         $pdo = $database();
 
-        return new ReservationController($client, $session, new OrderRepository($pdo), new ServiceRepository($pdo));
+        $cars = new CarRepository($pdo);
+        $orders = new OrderRepository($pdo);
+
+        $services = new ServiceRepository($pdo);
+        $availability = new AvailabilityService(
+            new OpeningHoursRepository($pdo), new StationRepository($pdo), $orders,
+        );
+        $clock = static fn (): DateTimeImmutable => new DateTimeImmutable('now', new DateTimeZone('Europe/Warsaw'));
+
+        return new ReservationController(
+            $client, $session, $orders, $services, $cars, new CarService($cars),
+            $availability, $clock,
+        );
     },
     OrderController::class => static fn () => new OrderController(
         $access('panel'), $session->csrfToken(),
@@ -83,6 +97,7 @@ $routing = new Routing([
 ]);
 
 $routing->get('/reservation', ReservationController::class, 'index');
+$routing->post('/reservation/car', ReservationController::class, 'addCar');
 $routing->get('/reservation/{id}', ReservationController::class, 'show');
 $routing->get('/login', SecurityController::class, 'login');
 $routing->get('/register', SecurityController::class, 'register');

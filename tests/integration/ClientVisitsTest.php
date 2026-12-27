@@ -5,7 +5,12 @@ declare(strict_types=1);
 use App\Controller\ReservationController;
 use App\Controller\VisitController;
 use App\Model\Identity;
+use App\Repository\CarRepository;
 use App\Repository\EstimateRepository;
+use App\Repository\OpeningHoursRepository;
+use App\Repository\StationRepository;
+use App\Service\AvailabilityService;
+use App\Service\CarService;
 use App\Repository\ServiceRepository;
 use App\Repository\UserRepository;
 use App\Service\SessionService;
@@ -33,8 +38,16 @@ final class ClientVisitsTest extends IntegrationTest
         $visits = fn (int $id) => new VisitController(
             $identity($id), $session, $orders, new EstimateRepository($this->pdo),
         );
+        $cars = new CarRepository($this->pdo);
+        $services = new ServiceRepository($this->pdo);
+        $availability = new AvailabilityService(
+            new OpeningHoursRepository($this->pdo), new StationRepository($this->pdo), $orders,
+        );
+        $clock = static fn (): DateTimeImmutable => new DateTimeImmutable('2030-01-07 06:30', new DateTimeZone('Europe/Warsaw'));
+
         $booking = fn (int $id) => new ReservationController(
-            $identity($id), $session, $orders, new ServiceRepository($this->pdo),
+            $identity($id), $session, $orders, $services, $cars, new CarService($cars),
+            $availability, $clock,
         );
 
         $page = $this->render($visits(1)->index(...));

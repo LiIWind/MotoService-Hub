@@ -744,7 +744,6 @@ html:not([data-theme]) .theme-toggle {
     max-width: 30rem;
 }
 
-.demo-notice,
 .auth__notice,
 .auth__error {
     grid-column: 1 / -1;
@@ -752,7 +751,6 @@ html:not([data-theme]) .theme-toggle {
     line-height: var(--leading-text);
 }
 
-.demo-notice,
 .auth__notice {
     padding: var(--space-md);
     border-inline-start: var(--border-thick) solid var(--color-ink);

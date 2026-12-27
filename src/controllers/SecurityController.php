@@ -105,10 +105,4 @@ final class SecurityController extends AppController
             'admin' => '/revenue',
         });
     }
-
-    private function redirect(string $path): never
-    {
-        header('Location: ' . $path, true, 303);
-        exit;
-    }
 }

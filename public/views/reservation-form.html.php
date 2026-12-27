@@ -14,159 +14,123 @@
     <?php require __DIR__ . '/partials/client-header.html.php'; ?>
 
     <main class="site-main">
-        <p class="demo-notice">Wersja demonstracyjna. Rezerwacja jest przykładowa. Nie zapisujemy danych ani nie wysyłamy e-maili.</p>
-        <h1 class="page-title"><?= htmlspecialchars($heading, ENT_QUOTES, 'UTF-8') ?></h1>
-
+        <h1 class="page-title">Zarezerwuj wizytę</h1>
         <?php $currentStep = 2; require __DIR__ . '/partials/reservation-steps.html.php'; ?>
 
-        <form class="reservation__form" action="/reservation" method="post" enctype="multipart/form-data">
-            <section class="card card--service" aria-labelledby="service-heading">
-                <p class="eyebrow">Usługa</p>
-                <h2 class="card__title" id="service-heading"><?= htmlspecialchars($reservation['service'], ENT_QUOTES, 'UTF-8') ?></h2>
-                <p class="card__text"><?= htmlspecialchars($reservation['serviceDetails'], ENT_QUOTES, 'UTF-8') ?></p>
-                <a class="text-link" href="#">Zmień usługę</a>
-            </section>
-
-            <section class="card card--vehicle" aria-labelledby="vehicle-heading">
-                <p class="eyebrow">Pojazd</p>
-                <h2 class="card__title" id="vehicle-heading"><?= htmlspecialchars($reservation['vehicle'], ENT_QUOTES, 'UTF-8') ?></h2>
-                <p class="card__text"><?= htmlspecialchars($reservation['vehicleDetails'], ENT_QUOTES, 'UTF-8') ?></p>
-                <a class="text-link" href="#">Inne auto</a>
-            </section>
-
-            <section class="card card--term" aria-labelledby="term-heading">
-                <h2 class="card__heading" id="term-heading">Termin</h2>
-
-                <fieldset class="choices choices--days">
-                    <legend class="visually-hidden">Dzień</legend>
-                    <?php foreach ($days as $day): ?>
-                        <label class="choice choice--day">
-                            <input
-                                type="radio"
-                                name="day"
-                                value="<?= htmlspecialchars($day['date'], ENT_QUOTES, 'UTF-8') ?>"
-                                <?= $day['selected'] ? 'checked' : '' ?>
-                                <?= $day['free'] ? '' : 'disabled' ?>
-                            >
-                            <time class="choice__value" datetime="<?= htmlspecialchars($day['date'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($day['label'], ENT_QUOTES, 'UTF-8') ?></time>
-                            <small class="choice__hint"><?= htmlspecialchars($day['availability'], ENT_QUOTES, 'UTF-8') ?></small>
-                        </label>
-                    <?php endforeach; ?>
-                </fieldset>
-
-                <fieldset class="choices choices--slots">
-                    <legend class="visually-hidden">Godzina</legend>
-                    <?php foreach ($timeSlots as $slot): ?>
-                        <label class="choice choice--slot">
-                            <input
-                                type="radio"
-                                name="time"
-                                value="<?= htmlspecialchars($slot['time'], ENT_QUOTES, 'UTF-8') ?>"
-                                <?= $slot['selected'] ? 'checked' : '' ?>
-                                <?= $slot['free'] ? '' : 'disabled' ?>
-                            >
-                            <span class="choice__value"><?= htmlspecialchars($slot['time'], ENT_QUOTES, 'UTF-8') ?></span>
-                            <small class="choice__hint"><?= htmlspecialchars($slot['status'], ENT_QUOTES, 'UTF-8') ?></small>
-                        </label>
-                    <?php endforeach; ?>
-                </fieldset>
-
-                <p class="note">
-                    Klocki zajmują około 90 minut na podnośniku kolumnowym. Pokazujemy tylko godziny,
-                    w których stanowisko 1 lub 2 jest wolne przez dwie godziny.
-                </p>
-            </section>
-
-            <section class="card card--issue" aria-labelledby="issue-heading">
-                <h2 class="card__heading" id="issue-heading"><label for="issue-description">Co się dzieje z autem?</label></h2>
-                <div class="issue-field">
-                    <textarea
-                        id="issue-description"
-                        name="description"
-                        rows="4"
-                        maxlength="500"
-                        aria-describedby="issue-limit"
-                    ><?= htmlspecialchars($issueDescription, ENT_QUOTES, 'UTF-8') ?></textarea>
-                    <p class="issue-field__limit" id="issue-limit"><?= htmlspecialchars((string) $issueLength, ENT_QUOTES, 'UTF-8') ?> z 500 znaków</p>
-                </div>
-            </section>
-
-            <section class="card card--photos" aria-labelledby="photos-heading">
-                <h2 class="card__heading" id="photos-heading">Zdjęcia usterki</h2>
-                <div class="photo-grid">
-                    <ul>
-                        <?php foreach ($photos as $photo): ?>
-                            <li class="photo">
-                                <img
-                                    class="photo__image"
-                                    src="<?= htmlspecialchars($photo['src'], ENT_QUOTES, 'UTF-8') ?>"
-                                    alt="<?= htmlspecialchars($photo['alt'], ENT_QUOTES, 'UTF-8') ?>"
-                                    width="120"
-                                    height="140"
-                                >
-                                <?= htmlspecialchars($photo['name'], ENT_QUOTES, 'UTF-8') ?>
-                                · <?= htmlspecialchars($photo['size'], ENT_QUOTES, 'UTF-8') ?>
-                            </li>
+        <form class="reservation-filter card" action="/reservation" method="get">
+            <?php if ($service): ?>
+                <div class="field">
+                    <label class="field__label" for="service">Usługa</label>
+                    <select class="field__input" id="service" name="serviceId">
+                        <?php foreach ($services as $option): ?>
+                            <option value="<?= htmlspecialchars((string) $option->getId(), ENT_QUOTES, 'UTF-8') ?>"<?= $option === $service ? ' selected' : '' ?>><?= htmlspecialchars((string) $option->getName(), ENT_QUOTES, 'UTF-8') ?></option>
                         <?php endforeach; ?>
-                    </ul>
-                    <label class="upload">
-                        <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false"><use href="/images/icons.svg#plus"></use></svg>
-                        Dodaj
-                        <input
-                            class="visually-hidden"
-                            type="file"
-                            name="photos[]"
-                            accept="image/jpeg,image/png,image/webp"
-                            multiple
-                            aria-describedby="photos-hint"
-                        >
-                    </label>
+                    </select>
                 </div>
-                <p class="hint" id="photos-hint">JPG, PNG lub WebP, do 5 MB, najwyżej 4 zdjęcia</p>
-            </section>
+            <?php else: ?>
+                <p>Brak usług w cenniku. Skontaktuj się z warsztatem.</p>
+            <?php endif; ?>
+            <?php if ($car): ?>
+                <div class="field">
+                    <label class="field__label" for="vehicle">Pojazd</label>
+                    <select class="field__input" id="vehicle" name="carId">
+                        <?php foreach ($cars as $vehicle): ?>
+                            <option value="<?= htmlspecialchars((string) $vehicle->getId(), ENT_QUOTES, 'UTF-8') ?>"<?= $vehicle === $car ? ' selected' : '' ?>>
+                                <?= htmlspecialchars($vehicle->getPlate(), ENT_QUOTES, 'UTF-8') ?> ·
+                                <?= htmlspecialchars($vehicle->getMake(), ENT_QUOTES, 'UTF-8') ?>
+                                <?= htmlspecialchars($vehicle->getModel(), ENT_QUOTES, 'UTF-8') ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            <?php else: ?>
+                <p>Dodaj swoje pierwsze auto, aby zobaczyć wolne godziny.</p>
+            <?php endif; ?>
 
-            <aside class="summary" aria-labelledby="summary-heading">
-                <h2 class="summary__heading" id="summary-heading">Twoja rezerwacja</h2>
-                <dl class="summary__list">
-                    <div>
-                        <dt>Usługa</dt>
-                        <dd><?= htmlspecialchars($reservation['service'], ENT_QUOTES, 'UTF-8') ?></dd>
-                    </div>
-                    <div>
-                        <dt>Termin</dt>
-                        <dd><?= htmlspecialchars($reservation['term'], ENT_QUOTES, 'UTF-8') ?></dd>
-                    </div>
-                    <div>
-                        <dt>Stanowisko</dt>
-                        <dd><?= htmlspecialchars($reservation['workstation'], ENT_QUOTES, 'UTF-8') ?></dd>
-                    </div>
-                    <div>
-                        <dt>Pojazd</dt>
-                        <dd><?= htmlspecialchars($reservation['vehicleShort'], ENT_QUOTES, 'UTF-8') ?></dd>
-                    </div>
-                    <div>
-                        <dt>Zdjęcia</dt>
-                        <dd><?= htmlspecialchars($reservation['photoCount'], ENT_QUOTES, 'UTF-8') ?></dd>
-                    </div>
-                    <div class="summary__cost">
-                        <dt>Szacowany koszt</dt>
-                        <dd><?= htmlspecialchars($reservation['estimatedCost'], ENT_QUOTES, 'UTF-8') ?></dd>
-                    </div>
-                </dl>
-
-                <p class="summary__notice">Godzina 9:00 czeka na Ciebie jeszcze 9 min 41 s. Nikt inny jej teraz nie zarezerwuje.</p>
-
-                <label class="consent">
-                    <input type="checkbox" name="termsAccepted" value="1" checked required>
-                    Akceptuję regulamin warsztatu
-                </label>
-
-                <!-- TODO: Odblokować po dodaniu trasy POST /reservation i warstwy modelu -->
-                <button class="button" type="submit" disabled>Wyślij rezerwację</button>
-
-                <p class="summary__footnote">Wyślemy e-mail z linkiem. Bez potwierdzenia w 24 h rezerwacja wygasa.</p>
-            </aside>
+            <?php if (!$days): ?>
+                <p class="note">Brak harmonogramu pracy. Skontaktuj się z warsztatem.</p>
+            <?php elseif (!$car && $day !== null): ?>
+                <input type="hidden" name="day" value="<?= htmlspecialchars($day, ENT_QUOTES, 'UTF-8') ?>">
+            <?php elseif ($car && $service): ?>
+                <fieldset class="choices choices--days">
+                    <legend>Dzień wizyty</legend>
+                    <?php foreach ($days as $date => $info): ?>
+                        <label class="choice choice--day">
+                            <input type="radio" name="day" value="<?= htmlspecialchars((string) $date, ENT_QUOTES, 'UTF-8') ?>"<?= $day === $date ? ' checked' : '' ?>>
+                            <time class="choice__value" datetime="<?= htmlspecialchars((string) $date, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((string) $info['weekday'], ENT_QUOTES, 'UTF-8') ?> <?= htmlspecialchars((string) $info['label'], ENT_QUOTES, 'UTF-8') ?></time>
+                            <small class="choice__hint"><?= htmlspecialchars((string) $info['count'], ENT_QUOTES, 'UTF-8') ?></small>
+                        </label>
+                    <?php endforeach; ?>
+                </fieldset>
+            <?php endif; ?>
+            <?php if ($service): ?>
+                <p class="note">Po zmianie wyboru kliknij „Pokaż terminy”, aby odświeżyć dostępne godziny.</p>
+                <button class="button" type="submit">Pokaż terminy</button>
+            <?php endif; ?>
         </form>
+
+        <?php require __DIR__ . '/partials/car-form.html.php'; ?>
+
+        <?php if ($unavailableHint): ?>
+            <p class="slot-notice" role="status">Wybrana godzina jest niedostępna dla tego auta, usługi lub dnia. Sprawdź aktualne terminy.</p>
+        <?php endif; ?>
+        <?php if ($service && $car && $day !== null): ?>
+            <form class="reservation__form" method="post" action="/reservation">
+                <input type="hidden" name="csrfToken" value="<?= htmlspecialchars((string) $logoutToken, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="serviceId" value="<?= htmlspecialchars((string) $service->getId(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="carId" value="<?= htmlspecialchars((string) $car->getId(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="day" value="<?= htmlspecialchars((string) $day, ENT_QUOTES, 'UTF-8') ?>">
+
+                <section class="card card--term" aria-labelledby="term-heading">
+                    <h2 class="card__heading" id="term-heading"><?= htmlspecialchars((string) $service->getName(), ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars((string) $service->getDurationMinutes(), ENT_QUOTES, 'UTF-8') ?> min</h2>
+                    <p class="note"><?= htmlspecialchars((string) $service->getDescription(), ENT_QUOTES, 'UTF-8') ?></p>
+                    <?php if ($times): ?>
+                        <fieldset class="choices choices--slots">
+                            <legend>Godziny wizyty · <?= htmlspecialchars((string) $days[$day]['label'], ENT_QUOTES, 'UTF-8') ?></legend>
+                            <?php foreach ($times as $start => $end): ?>
+                                <label class="choice choice--slot">
+                                    <input type="radio" name="time" value="<?= htmlspecialchars((string) $start, ENT_QUOTES, 'UTF-8') ?>"<?= $hint === $start ? ' checked' : '' ?> required>
+                                    <span class="choice__value"><?= htmlspecialchars((string) $start, ENT_QUOTES, 'UTF-8') ?>–<?= htmlspecialchars((string) $end, ENT_QUOTES, 'UTF-8') ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                        </fieldset>
+                    <?php else: ?>
+                        <p>Brak wolnych godzin w tym dniu. Wybierz inny dzień lub usługę i odśwież terminy.</p>
+                    <?php endif; ?>
+                    <h2 class="card__heading"><label for="issue-description">Co się dzieje z autem?</label></h2>
+                    <textarea id="issue-description" name="description" rows="4" maxlength="500" aria-describedby="issue-limit"></textarea>
+                    <p class="note" id="issue-limit">Maksymalnie 500 znaków.</p>
+                </section>
+
+                <aside class="summary" aria-labelledby="summary-heading">
+                    <h2 class="summary__heading" id="summary-heading">Twoja rezerwacja</h2>
+                    <dl class="summary__list">
+                        <div>
+                            <dt>Usługa</dt>
+                            <dd><?= htmlspecialchars((string) $service->getName(), ENT_QUOTES, 'UTF-8') ?></dd>
+                        </div>
+                        <div>
+                            <dt>Pojazd</dt>
+                            <dd><?= htmlspecialchars((string) $car->getMake(), ENT_QUOTES, 'UTF-8') ?> <?= htmlspecialchars((string) $car->getModel(), ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars((string) $car->getPlate(), ENT_QUOTES, 'UTF-8') ?></dd>
+                        </div>
+                        <div>
+                            <dt>Dzień wizyty</dt>
+                            <dd><?= htmlspecialchars((string) $days[$day]['label'], ENT_QUOTES, 'UTF-8') ?></dd>
+                        </div>
+                        <div class="summary__cost">
+                            <dt>Cena w cenniku</dt>
+                            <dd>od <?= htmlspecialchars((string) $price, ENT_QUOTES, 'UTF-8') ?></dd>
+                        </div>
+                    </dl>
+                    <label class="consent">
+                        <input type="checkbox" name="termsAccepted" value="1" required>
+                        Akceptuję regulamin warsztatu
+                    </label>
+                    <button class="button" type="submit" disabled>Potwierdzam rezerwację</button>
+                    <p class="summary__footnote">Zapisy online są jeszcze wyłączone. Wybór godziny nie blokuje terminu.</p>
+                </aside>
+            </form>
+        <?php endif; ?>
     </main>
 
     <?php require __DIR__ . '/partials/client-footer.html.php'; ?>
