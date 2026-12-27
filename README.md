@@ -2,7 +2,7 @@
 
 MotoService Hub udostępnia klientom cennik i konto, a pracownikom warsztatu zlecenia, kosztorysy i przychody. Projekt na przedmiot „Projektowanie aplikacji internetowych”, napisany w czystym PHP 8.3 z własnym MVC, PostgreSQL 16 i Docker Compose.
 
-Cennik i panel warsztatu pobierają dane z PostgreSQL. Publiczna tablica dostępności na stronie głównej, rezerwacje i wizyty klienta nadal pokazują dane przykładowe.
+Klient sprawdza dostępność, dodaje auto, rezerwuje termin i odpowiada na propozycje dopłat. Publiczna tablica, cennik, wizyty i panel warsztatu korzystają z tej samej bazy PostgreSQL. Rezerwacja działa bez JavaScriptu. Wysyłka e-maili i dodawanie zdjęć przez klienta pozostają do wdrożenia.
 
 **Uruchamiaj lokalnie z fikcyjnymi danymi.** Rejestracja tworzy konto klienta. Panel warsztatu wymaga konta mechanika lub administratora.
 
@@ -90,10 +90,37 @@ docker compose up -d --no-deps --force-recreate php server
 | Tablica warsztatu, klienci, zlecenia i kosztorysy | 401 | 403 | 200 | 200 |
 | Przychody | 401 | 403 | 403 | 200 |
 
-1. Otwórz [panel](http://localhost:8080/board) jako gość. Po odpowiedzi 401 [załóż konto](http://localhost:8080/register) na nowy fikcyjny adres i zaloguj się. Zobaczysz przykładowe wizyty. Wejście na `/board` daje teraz 403.
-2. Wyloguj się i zaloguj jako Marek Nowak. Otwórz [MS-2481](http://localhost:8080/estimates/2481), kliknij datę i wybierz **Moje**. Powtórz jako Piotr Wiśniewski. Zlecenie widać na liście Marka. Oś stanowisk pokazuje cały warsztat obu mechanikom.
-3. Otwórz `/revenue` jako mechanik (403), potem jako administrator (200). Przełączając konta, używaj przycisku **Wyloguj się**. Na telefonie znajdziesz go w menu panelu.
-4. Wyloguj się z przychodów, użyj Wstecz i odśwież stronę. Ponowne żądanie chronionych danych zwraca 401.
+**Przed pokazem** wybierz bazę przeznaczoną do demonstracji. Dodanie auta, rezerwacja i odpowiedź na dopłatę trwale zmieniają jej dane. Jeśli chcesz pokazać początkowy stan MS-2481 wielokrotnie, użyj świeżej kopii danych w osobnym projekcie Compose z własnym wolumenem i wolnymi portami.
+
+1. Otwórz [panel](http://localhost:8080/board) jako gość (401). [Załóż konto](http://localhost:8080/register) na nowy fikcyjny adres i zaloguj się. Lista wizyt jest pusta, a `/board` zwraca 403. Wybierz **Zarezerwuj wizytę**, rozwiń **Dodaj auto** i zapisz pojazd z unikalną rejestracją.
+2. Wróć do [cennika](http://localhost:8080/#uslugi) i wybierz **Hamulce: klocki przód**. Wskaż auto oraz dzień, kliknij **Pokaż terminy**, wybierz godzinę, wpisz opis i zaakceptuj regulamin. Po potwierdzeniu zanotuj numer MS, datę, godzinę i stanowisko. Odśwież podsumowanie i wybierz **Zobacz szczegóły wizyty**. Na liście pozostaje jedna wizyta.
+3. Zaloguj się jako Marek Nowak. W [zleceniach](http://localhost:8080/orders) znajdź numer MS i kliknij godzinę. Porównaj termin i stanowisko. Nowe zlecenie bez przypisanego mechanika widać na osi warsztatu, a filtr **Moje** pomija je na liście.
+4. Na świeżych danych zaloguj się jako Anna Kowalska. Otwórz [MS-2481](http://localhost:8080/visits/2481) w dwóch kartach. Zaakceptuj 410 zł w pierwszej i spróbuj odrzucić dopłatę w drugiej. Druga odpowiedź ma kod 409. W [kosztorysie mechanika](http://localhost:8080/estimates/2481) suma wynosi 910 zł, a zlecenie wróciło do pracy. Odmowa jako pierwsza decyzja pozostawiłaby 500 zł.
+5. Otwórz `/revenue` jako mechanik (403), potem jako administrator (200). Przełączając konta, używaj przycisku **Wyloguj się**. Na telefonie znajdziesz go w menu panelu.
+6. Wyloguj się z przychodów, użyj Wstecz i odśwież stronę. Ponowne żądanie chronionych danych zwraca 401.
+
+### Trasy aplikacji
+
+[Rejestr tras](public/index.php) zawiera 14 tras GET i 6 POST. Każdy formularz POST wymaga tokenu CSRF. Po udanym zapisie serwer odpowiada przekierowaniem 303.
+
+| Dostęp | GET | POST |
+|---|---|---|
+| Publiczny | `/` i filtr `/?date=RRRR-MM-DD#tablica` | — |
+| Gość | `/register`, `/login` | `/register`, `/login` |
+| Bieżąca sesja | — | `/logout` |
+| Klient | `/reservation`, `/reservation/{id}`, `/visits`, `/visits/{id}` | `/reservation/car` dodaje auto, `/reservation` zapisuje wizytę, `/visits` zapisuje decyzję |
+| Mechanik i administrator | `/board`, `/orders`, `/clients`, `/clients/{id}`, `/estimates`, `/estimates/{id}` | — |
+| Administrator | `/revenue` | — |
+
+### Jak powstaje wolny termin
+
+[Tablica publiczna](http://localhost:8080/#tablica) pokazuje pierwsze cztery dni pracy z harmonogramu. Błędna data prowadzi do pierwszego z nich. Licznik sumuje przyszłe wolne godziny wszystkich stanowisk. Zajęte pola podają rodzaj pracy bez rejestracji, numeru MS i danych klienta.
+
+[Formularz](http://localhost:8080/reservation) przyjmuje opcjonalne parametry `serviceId`, `carId`, `day` i `time`. Godzina z tablicy jest sugestią. [AvailabilityService](src/services/AvailabilityService.php) sprawdza do sześciu dni otwarcia w strefie `Europe/Warsaw`. Start musi przypadać na przyszłą pełną godzinę. Czas usługi zaokrąglamy w górę do pełnych godzin. Wymiana klocków trwa 90 minut, więc zajmuje dwa kolejne pola na tym samym podnośniku. Wizyta może skończyć się dokładnie o zamknięciu lub w chwili rozpoczęcia następnej.
+
+[ReservationService](src/services/ReservationService.php) w jednej transakcji blokuje auto właściciela, pobiera usługę i ponownie sprawdza termin. Blokada auta chroni też przed równoległym zapisem na innym stanowisku. Serwer wybiera pasujące stanowisko. Przy kolizji w PostgreSQL próbuje kolejnego. Gdy nie ma już miejsca, zwraca 409 z aktualnymi godzinami. Niepoprawne pola formularza dają 422. Po sukcesie adres `/reservation/{id}` wskazuje zapisane zlecenie.
+
+[EstimateDecisionService](src/services/EstimateDecisionService.php) sprawdza pod blokadą właściciela, stan wizyty, wysłanie kosztorysu oraz wersję i kwotę oczekującej pozycji. Kwota z formularza służy wyłącznie do porównania. Dopiero ostatnia decyzja zmienia status z `waiting` na `in_progress`. Wyzwalacz zapisuje zmianę w historii, a widok SQL przelicza sumy.
 
 ## Architektura i bezpieczeństwo
 
@@ -115,8 +142,8 @@ Numery odnoszą się do [kryteriów projektu](https://ii.pk.edu.pl/~awidlak/cont
 | Parametry SQL | Sprawdzone w [UserRepository](src/repositories/UserRepository.php). Odczyt i zapis używają parametrów. Konflikt e-maila nie nadpisuje konta. |
 | Walidacja | Sprawdzone. Tablica zamiast e-maila daje 422, nieprawidłowy identyfikator trasy daje 404. |
 | Kodowanie HTML | Sprawdzone. AuthTest i [PanelTest](tests/integration/PanelTest.php) sprawdzają zamianę znaków specjalnych w formularzu i panelu. |
-| Autoryzacja | Sprawdzone przez bezpośrednie żądania HTTP dla ról z tabeli. Odebranie hasha unieważnia dostęp. |
-| CSRF | Sprawdzone dla trzech tras POST. Brak tokenu, tablica i token z obcej sesji dają 403. |
+| Autoryzacja | [OrderRepository](src/repositories/OrderRepository.php), [CarRepository](src/repositories/CarRepository.php) i [EstimateRepository](src/repositories/EstimateRepository.php) sprawdzają właściciela w SQL. Drugi klient dostał 404 dla szczegółów i podsumowania MS-2481, próby rezerwacji cudzego auta i decyzji o cudzej dopłacie. Testy ról obejmują również bezpośrednie POST. |
+| CSRF | [SessionService](src/services/SessionService.php) odrzuca brak tokenu, tablicę i token obcej sesji. Sprawdzono 403 dla wszystkich trzech wariantów na każdej z sześciu tras POST. |
 | Upload | Do wdrożenia. Formularz rezerwacji nie zapisuje plików. |
 
 ## Jak działa cennik
@@ -136,6 +163,8 @@ LIMIT 5;
 ```
 
 ## Jak sprawdzić panel warsztatu
+
+Poniższe liczby dotyczą stanu sprzed nowych rezerwacji i decyzji klienta.
 
 1. Zaloguj się jako mechanik i otwórz [zlecenia oczekujące na klienta](http://localhost:8080/orders?status=waiting). Na danych demo widać MS-2481, samochód KR 4X21B i kwotę 500 zł. Filtr zmienia wiersze, liczniki nadal opisują wszystkie 86 zleceń. [Gotowe do odbioru](http://localhost:8080/orders?status=ready) są cztery auta.
 2. Na komputerze kliknij nazwisko, aby otworzyć [kartę klientki](http://localhost:8080/clients/1). Historia obejmuje kolejno MS-2481, MS-2257, MS-1862 i MS-1704. Ostatnie zlecenie nie ma kosztorysu. Na telefonie wiersz zlecenia otwiera kosztorys, z którego można przejść do klientki.
@@ -290,6 +319,8 @@ SELECT * FROM v_monthly_revenue ORDER BY month;
 
 ### Dane demo i wolumen
 
+Świeży zestaw zawiera 14 usług, 15 aut, 86 zleceń i 289 wpisów historii statusów. Nowe konto nie ma przypisanych aut ani wizyt. Zdjęcia mechanika pochodzą z danych demonstracyjnych.
+
 Dane w wolumenie `pg-data` przetrwają `docker compose down`. Baza wczytuje skrypty tylko przy inicjalizacji pustego wolumenu. Daty demo zależą od dnia utworzenia bazy. W weekend pełny dzień pracy przypada na poniedziałek. Do prezentacji starszego zestawu wystarczy wybrać datę wizyty w kosztorysie.
 
 ### Eksport i import
@@ -307,7 +338,7 @@ docker compose exec db sh -c 'createdb -U $POSTGRES_USER motoservice_import'
 docker compose exec db sh -c 'psql -v ON_ERROR_STOP=1 -U $POSTGRES_USER -d motoservice_import -f /exports/database.sql'
 ```
 
-## Testy integracyjne panelu, usług i kont
+## Testy integracyjne
 
 Po uruchomieniu kontenerów `db` i `php` utwórz **raz** osobną bazę `motoservice_test` z danymi demo. Jeśli już ją przygotowano, przejdź od razu do testu. Polecenie zatrzyma się, jeśli baza istnieje.
 
@@ -315,12 +346,15 @@ Po uruchomieniu kontenerów `db` i `php` utwórz **raz** osobną bazę `motoserv
 docker compose exec -T db sh -ec 'createdb -U "$POSTGRES_USER" motoservice_test; for script in /docker-entrypoint-initdb.d/*.sql; do psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d motoservice_test -f "$script"; done'
 ```
 
-Uruchom trzy testy z katalogu projektu. Wymagają niezmienionych danych demo. Zmiana zmiennej `POSTGRES_DB` dotyczy tylko tego procesu.
+Uruchom sześć testów z katalogu projektu. Wymagają niezmienionych danych demo. Zmiana zmiennej `POSTGRES_DB` dotyczy tylko tego procesu.
 
 ```bash
 docker compose exec -T -e POSTGRES_DB=motoservice_test php php tests/integration/PanelTest.php
 docker compose exec -T -e POSTGRES_DB=motoservice_test php php tests/integration/ServiceRepositoryTest.php
 docker compose exec -T -e POSTGRES_DB=motoservice_test php php tests/integration/AuthTest.php
+docker compose exec -T -e POSTGRES_DB=motoservice_test php php tests/integration/ClientVisitsTest.php
+docker compose exec -T -e POSTGRES_DB=motoservice_test php php tests/integration/AvailabilityTest.php
+docker compose exec -T -e POSTGRES_DB=motoservice_test php php tests/integration/ReservationTest.php
 ```
 
 Oczekiwany wynik każdego uruchomienia
@@ -329,11 +363,18 @@ Oczekiwany wynik każdego uruchomienia
 OK: zlecenia, klienci, kosztorysy, kalendarz, przychody i puste widoki.
 OK: CRUD usług, ograniczenia, historia statusów i kolizje terminów.
 OK: konta, rejestracja, logowanie, sesja, CSRF i uprawnienia.
+OK: strony klienta, własne wizyty, historia, zdjęcia i decyzje o dopłatach.
+OK: tablica publiczna, dni otwarcia, zmiana czasu, ciągłość stanowiska i kolizje auta.
+OK: zapis rezerwacji, kolizje, wycofanie transakcji, własne auta, unikalność rejestracji, walidacja i wybór terminu.
 ```
+
+`ClientVisitsTest` sprawdza własność wizyty, ukrycie szkicu i decyzje o dopłatach. `AvailabilityTest` sprawdza harmonogram, prywatność tablicy i kolizje. `ReservationTest` obejmuje dodanie auta, walidację, ponowienie zapisu oraz wycofanie transakcji.
+
+Próbę równoległą wykonaj na oddzielnej kopii danych, poza bazą testów integracyjnych. Użyj dwóch niezależnych sesji z osobnymi tokenami CSRF. Wyślij jednocześnie dwa POST na `/reservation` bez śledzenia przekierowań. Najpierw wybierz dwa auta i tę samą godzinę geometrii. Następnie dla innej wolnej godziny wybierz jedno auto w dwóch sesjach tego samego klienta oraz geometrię i wymianę oleju. W każdej próbie oczekuj jednej odpowiedzi 303, jednej 409, jednego nowego zlecenia i jednego wpisu historii.
 
 `AuthTest` tworzy dane w transakcjach i sprawdza też zmianę roli, usunięcie konta i odmowę konfiguracji demo w bazie testowej.
 
-Wszystkie trzy testy weryfikują nazwę bazy przed zapisem i wycofują transakcje. Kolejne uruchomienia mogą przydzielać inne ID. `PanelTest` sprawdza spójność danych demo, kalendarz, przełom roku, kodowanie danych w HTML, puste listy i kosztorysy z różnymi decyzjami klienta.
+Wszystkie testy weryfikują nazwę bazy przed zapisem i wycofują transakcje. Kolejne uruchomienia mogą przydzielać inne ID. `PanelTest` sprawdza spójność danych demo, kalendarz, przełom roku, kodowanie danych w HTML, puste listy i kosztorysy z różnymi decyzjami klienta.
 
 Pierwsza próba w `ServiceRepositoryTest` obejmuje dodanie, odczyt, zmianę ceny i wyróżnienia oraz usunięcie usługi. Sprawdza też odrzucenie ujemnej ceny, zerowego czasu, powtórzonej nazwy i usuwania usługi powiązanej ze zleceniem. Druga próba potwierdza blokadę zajętego stanowiska, zwolnienie terminu po anulowaniu zlecenia i zachowanie historii statusów.
 
