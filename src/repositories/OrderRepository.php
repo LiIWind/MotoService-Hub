@@ -15,6 +15,7 @@ final class OrderRepository
 {
     private const SELECT_ORDER = <<<'SQL'
         SELECT o.id, o.starts_at, o.ends_at, o.status, o.issue,
+               o.created_at, o.confirmed_at,
                o.car_id, c.plate, c.make, c.model,
                c.owner_id, client.name AS client_name, client.phone AS client_phone,
                o.service_id, service.name AS service_name, service.short_name,
@@ -27,8 +28,9 @@ final class OrderRepository
         JOIN services service ON service.id = o.service_id
         JOIN stations station ON station.id = o.station_id
         LEFT JOIN users mechanic ON mechanic.id = o.mechanic_id
-        LEFT JOIN v_estimate_totals totals ON totals.order_id = o.id
         SQL;
+
+    private const JOIN_TOTALS = ' LEFT JOIN v_estimate_totals totals ON totals.order_id = o.id';
 
     private readonly DateTimeZone $timezone;
 
@@ -42,6 +44,66 @@ final class OrderRepository
         $orders = $this->fetchOrders('WHERE o.id = :id', ['id' => $id]);
 
         return $orders[0] ?? null;
+    }
+
+    public function findByIdForClient(int $orderId, int $clientId): ?Order
+    {
+        $orders = $this->fetchOrders(
+            'WHERE o.id = :order_id AND c.owner_id = :client_id',
+            ['order_id' => $orderId, 'client_id' => $clientId],
+            hideDrafts: true,
+        );
+
+        return $orders[0] ?? null;
+    }
+
+    /** @return list<array{status: string, changedAt: DateTimeImmutable}> */
+    public function findStatusHistory(int $orderId, int $clientId): array
+    {
+        try {
+            $statement = $this->pdo->prepare(<<<'SQL'
+                SELECT history.status, history.changed_at
+                FROM order_status_history history
+                JOIN orders o ON o.id = history.order_id
+                JOIN cars c ON c.id = o.car_id
+                WHERE o.id = :order_id AND c.owner_id = :client_id
+                ORDER BY history.id
+                SQL);
+            $statement->execute(['order_id' => $orderId, 'client_id' => $clientId]);
+
+            return array_map(fn (array $row): array => [
+                'status' => $row['status'],
+                'changedAt' => $this->workshopTime($row['changed_at']),
+            ], $statement->fetchAll(PDO::FETCH_ASSOC));
+        } catch (PDOException $exception) {
+            throw new DatabaseException('Nie udało się pobrać historii zlecenia.', previous: $exception);
+        }
+    }
+
+    /** @return array{path: string, alt: string, createdAt: DateTimeImmutable}|null */
+    public function findMechanicPhoto(int $orderId, int $clientId): ?array
+    {
+        try {
+            $statement = $this->pdo->prepare(<<<'SQL'
+                SELECT p.path, p.alt, p.created_at
+                FROM order_photos p
+                JOIN orders o ON o.id = p.order_id AND p.uploaded_by = o.mechanic_id
+                JOIN cars c ON c.id = o.car_id
+                WHERE o.id = :order_id AND c.owner_id = :client_id
+                ORDER BY p.created_at DESC, p.id DESC
+                LIMIT 1
+                SQL);
+            $statement->execute(['order_id' => $orderId, 'client_id' => $clientId]);
+            $row = $statement->fetch(PDO::FETCH_ASSOC);
+
+            return $row === false ? null : [
+                'path' => $row['path'],
+                'alt' => $row['alt'],
+                'createdAt' => $this->workshopTime($row['created_at']),
+            ];
+        } catch (PDOException $exception) {
+            throw new DatabaseException('Nie udało się pobrać zdjęcia mechanika.', previous: $exception);
+        }
     }
 
     /** @return list<Order> */
@@ -106,23 +168,29 @@ final class OrderRepository
             $statement->execute(['order_id' => $orderId]);
             $changedAt = $statement->fetchColumn();
 
-            return $changedAt === false ? null : (new DateTimeImmutable($changedAt))->setTimezone($this->timezone);
+            return $changedAt === false ? null : $this->workshopTime($changedAt);
         } catch (PDOException $exception) {
             throw new DatabaseException('Nie udało się pobrać historii zlecenia.', previous: $exception);
         }
     }
 
     /** @return list<Order> */
-    private function fetchOrders(string $clause, array $parameters = []): array
+    private function fetchOrders(string $clause, array $parameters = [], bool $hideDrafts = false): array
     {
         try {
-            $statement = $this->pdo->prepare(self::SELECT_ORDER . ' ' . $clause);
+            $join = self::JOIN_TOTALS . ($hideDrafts ? " AND totals.state <> 'draft'" : '');
+            $statement = $this->pdo->prepare(self::SELECT_ORDER . $join . ' ' . $clause);
             $statement->execute($parameters);
 
             return array_map($this->mapRowToOrder(...), $statement->fetchAll(PDO::FETCH_ASSOC));
         } catch (PDOException $exception) {
             throw new DatabaseException('Nie udało się pobrać zleceń.', previous: $exception);
         }
+    }
+
+    private function workshopTime(string $timestamp): DateTimeImmutable
+    {
+        return (new DateTimeImmutable($timestamp))->setTimezone($this->timezone);
     }
 
     private function mapRowToOrder(array $row): Order
@@ -142,8 +210,10 @@ final class OrderRepository
             stationNumber: (int) $row['station_number'],
             mechanicId: $row['mechanic_id'] === null ? null : (int) $row['mechanic_id'],
             mechanicName: $row['mechanic_name'],
-            startsAt: (new DateTimeImmutable($row['starts_at']))->setTimezone($this->timezone),
-            endsAt: (new DateTimeImmutable($row['ends_at']))->setTimezone($this->timezone),
+            startsAt: $this->workshopTime($row['starts_at']),
+            endsAt: $this->workshopTime($row['ends_at']),
+            createdAt: $this->workshopTime($row['created_at']),
+            confirmedAt: $row['confirmed_at'] === null ? null : $this->workshopTime($row['confirmed_at']),
             status: $row['status'],
             issue: $row['issue'],
             estimateState: $row['state'],
