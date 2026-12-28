@@ -118,6 +118,7 @@ try {
     ]);
 
     $routing->get('/api/reservation/availability', ReservationController::class, 'availability');
+    $routing->post('/api/reservation', ReservationController::class, 'storeJson');
     $routing->get('/reservation', ReservationController::class, 'index');
     $routing->post('/reservation', ReservationController::class, 'store');
     $routing->post('/reservation/car', ReservationController::class, 'addCar');

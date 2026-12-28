@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\JsonRequest;
 use App\JsonResponse;
 use App\Model\Car;
 use App\Model\Identity;
+use App\Model\Order;
 use App\Model\ReservationRequest;
 use App\Model\Service;
 use App\Repository\CarRepository;
@@ -20,9 +22,12 @@ use App\Service\SessionService;
 use App\VisitProgress;
 use Closure;
 use DateTimeImmutable;
+use InvalidArgumentException;
 
 final class ReservationController extends AppController
 {
+    private const BOOKING_FIELDS = ['carId', 'serviceId', 'day', 'time', 'description', 'termsAccepted'];
+
     public function __construct(
         private readonly Identity $client,
         private readonly SessionService $session,
@@ -127,13 +132,12 @@ final class ReservationController extends AppController
     public function store(): void
     {
         $this->session->verifyCsrfToken($_POST['csrfToken'] ?? null);
-        $fields = array_intersect_key($_POST, array_flip(['carId', 'serviceId', 'day', 'time', 'description']));
+        $fields = array_intersect_key($_POST, array_flip(self::BOOKING_FIELDS));
         $accepted = ($_POST['termsAccepted'] ?? null) === '1';
 
         try {
             $request = $this->bookingRequest($fields, $accepted);
-            $id = $this->booking->book($this->client, $request);
-            $this->session->forgetIssue();
+            $id = $this->book($request);
             $this->redirect('/reservation/' . $id);
         } catch (ClientRequestException $error) {
             if ($error->getCode() === 404) {
@@ -155,6 +159,44 @@ final class ReservationController extends AppController
         }
     }
 
+    public function storeJson(): void
+    {
+        $this->session->verifyCsrfToken($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
+        $raw = file_get_contents('php://input');
+        try {
+            $fields = JsonRequest::parse($_SERVER['CONTENT_TYPE'] ?? '', $raw === false ? '' : $raw);
+        } catch (InvalidArgumentException $error) {
+            JsonResponse::error($error->getCode());
+            return;
+        }
+
+        if (array_diff_key($fields, array_flip(self::BOOKING_FIELDS))) {
+            JsonResponse::error(422, ['form' => 'Żądanie zawiera niedozwolone pola.']);
+            return;
+        }
+        try {
+            $request = $this->bookingRequest($fields, ($fields['termsAccepted'] ?? null) === '1');
+            $id = $this->book($request);
+        } catch (ClientRequestException $error) {
+            JsonResponse::error($error->getCode(), $error->getErrors());
+            return;
+        }
+
+        header('Location: /reservation/' . $id, true, 201);
+        JsonResponse::send(201, ['data' => [
+            'orderId' => (string) $id,
+            'number' => Order::numberFor($id),
+        ]]);
+    }
+
+    private function book(ReservationRequest $request): int
+    {
+        $id = $this->booking->book($this->client, $request);
+        $this->session->forgetIssue();
+
+        return $id;
+    }
+
     private function bookingRequest(array $fields, bool $accepted): ReservationRequest
     {
         $carId = $this->positiveId($fields['carId'] ?? null);
@@ -167,7 +209,7 @@ final class ReservationController extends AppController
             $errors['serviceId'] = 'Wybierz usługę.';
         }
         foreach (['day', 'time', 'description'] as $name) {
-            if (!is_string($fields[$name] ?? '')) {
+            if (array_key_exists($name, $fields) && !is_string($fields[$name])) {
                 $errors[$name] = 'Podaj pojedynczą wartość.';
             }
         }

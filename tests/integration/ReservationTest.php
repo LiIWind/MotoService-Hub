@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Controller\ReservationController;
 use App\Model\Identity;
+use App\Model\Order;
 use App\Model\ReservationRequest;
 use App\Service\ReservationService;
 use App\Transaction;
@@ -95,6 +96,8 @@ final class ReservationTest extends IntegrationTest
 
         $id = $this->booking->book($this->client, $request);
         $saved = $this->orders->findByIdForClient($id, 1);
+        $this->check(Order::numberFor($id) === 'MS-' . $id && $saved?->getNumber() === Order::numberFor($id),
+            'Numer zwracany po zapisie i po odczycie zlecenia.');
         $this->check($saved?->getStatus() === 'planned' && $saved->getStationNumber() === 1, 'Stan początkowy.');
         $this->check($saved->getStartsAt() == $now->setTime(9, 0) && $saved->getEndsAt() == $now->setTime(11, 0),
             'Nieprawidłowe godziny rezerwacji.');
@@ -130,7 +133,7 @@ final class ReservationTest extends IntegrationTest
             ['time' => ['09:00']], ['time' => '09:30'], ['time' => '24:00'], ['day' => '2030-02-30'],
             ['day' => '2030-1-07'], ['day' => []], ['carId' => '0'], ['serviceId' => ['1']],
             ['termsAccepted' => ['1']], ['description' => str_repeat('ą', 501)],
-            ['description' => "a\0b"], ['description' => "\xff"], ['description' => []],
+            ['description' => "a\0b"], ['description' => "\xff"], ['description' => []], ['description' => null],
         ] as $invalid) {
             $this->refuseBooking($invalid + $fields, 422);
         }

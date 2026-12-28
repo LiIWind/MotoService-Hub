@@ -39,7 +39,12 @@ final class Order
 
     public function getNumber(): ?string
     {
-        return $this->id === null ? null : 'MS-' . $this->id;
+        return $this->id === null ? null : self::numberFor($this->id);
+    }
+
+    public static function numberFor(int $id): string
+    {
+        return 'MS-' . $id;
     }
 
     public function getCarId(): int
