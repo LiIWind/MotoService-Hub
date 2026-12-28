@@ -59,6 +59,7 @@ final class ReservationTest extends IntegrationTest
         $this->inTransaction($this->checkDuplicatePlate(...));
         $this->inTransaction($this->checkCarValidation(...));
         $this->inTransaction($this->checkSelection(...));
+        $this->inTransaction($this->checkAvailability(...));
         echo "OK: zapis rezerwacji, kolizje, wycofanie transakcji, własne auta, unikalność rejestracji, walidacja i wybór terminu.\n";
     }
 
@@ -255,11 +256,92 @@ final class ReservationTest extends IntegrationTest
         $this->check(!str_contains($this->page([]), 'name="time"'), 'Brak usług.');
     }
 
-    private function controller(?Identity $client): ReservationController
+    private function checkAvailability(): void
+    {
+        $this->pdo->exec('CREATE TEMP VIEW orders AS SELECT * FROM public.orders WHERE false');
+        $query = ['serviceId' => '4', 'carId' => '1'];
+        $data = $this->availabilityData($query);
+        $this->check($data['serviceId'] === '4' && $data['carId'] === '1'
+            && $data['service']['durationMinutes'] === 90
+            && $data['service']['price'] === "320,00\u{00A0}zł"
+            && $data['vehicleLabel'] === 'Toyota Corolla · KR 4X21B', 'Dane usługi i auta w JSON.');
+        $this->check($data['day'] === '2030-01-07' && count($data['days']) === 6
+            && $data['days'][0] === [
+                'date' => '2030-01-07', 'label' => '07.01.2030', 'weekday' => 'Pn', 'countLabel' => '10 terminów',
+            ], 'Domyślny dzień w JSON.');
+        $this->check(count($data['times']) === 10
+            && in_array(['start' => '09:00', 'end' => '11:00'], $data['times'], true), 'Godziny w JSON.');
+        $html = $this->page($query);
+        foreach ($data['times'] as $time) {
+            $this->check(str_contains($html, $time['start'] . '–' . $time['end']), 'Zgodność godzin HTML i JSON.');
+        }
+        $this->check($this->availabilityData($query + ['day' => '2030-01-08'])['day'] === '2030-01-08',
+            'Jawny wybór dnia.');
+        $evening = fn (): DateTimeImmutable => ($this->clock)()->setTime(17, 30);
+        $later = $this->availabilityData($query, clock: $evening);
+        $this->check($later['days'][0]['countLabel'] === '0 terminów' && $later['day'] === '2030-01-08',
+            'Pominięcie pierwszego dnia bez godzin.');
+        foreach ([['carId' => '2'], ['carId' => '999999'], ['serviceId' => '0'], ['serviceId' => '999999'],
+            ['carId' => []], ['serviceId' => []], ['day' => []], ['day' => '2030-01-13']] as $invalid) {
+            $this->availabilityData($invalid + $query, 404);
+        }
+        foreach ($query as $key => $id) {
+            $this->availabilityData([$key => $id], 422);
+        }
+
+        $this->pdo->exec('CREATE TEMP VIEW stations AS SELECT * FROM public.stations WHERE false');
+        $empty = $this->availabilityData($query);
+        $this->check($empty['times'] === [] && $empty['day'] === '2030-01-07', 'Dzień bez terminów.');
+        $this->pdo->exec('CREATE TEMP VIEW opening_hours AS SELECT * FROM public.opening_hours WHERE false');
+        foreach ([$query, $query + ['day' => '2030-01-07']] as $selection) {
+            $empty = $this->availabilityData($selection);
+            $this->check($empty['days'] === [] && $empty['day'] === null && $empty['times'] === [],
+                'Brak harmonogramu w API.');
+        }
+        $this->availabilityData(['carId' => '2'] + $query, 404);
+        $this->page($query + ['day' => '2030-01-07'], 404);
+    }
+
+    private function availabilityData(array $query, int $status = 200, ?Closure $clock = null): array
+    {
+        $previous = $_GET;
+        $previousStatus = http_response_code();
+        $_GET = $query;
+        ob_start();
+        try {
+            $this->controller(null, $clock)->availability();
+            $this->check(http_response_code() === $status, "Oczekiwano HTTP $status dla dostępności.");
+            $json = ob_get_contents();
+            $body = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+            if ($status !== 200) {
+                $this->check(is_string($body['message']) && is_object(json_decode($json)->errors),
+                    'Komunikat i obiekt błędów API.');
+                return [];
+            }
+            $data = $body['data'];
+            $this->check(array_keys($body) === ['data'] && array_keys($data) === [
+                'serviceId', 'carId', 'service', 'vehicleLabel', 'days', 'day', 'times',
+            ] && array_keys($data['service']) === ['name', 'description', 'durationMinutes', 'price'],
+                'Tylko publiczne pola wybranej usługi i auta.');
+            foreach ($data['days'] as $day) {
+                $this->check(array_keys($day) === ['date', 'label', 'weekday', 'countLabel'], 'Pola dnia.');
+            }
+            foreach ($data['times'] as $time) {
+                $this->check(array_keys($time) === ['start', 'end'], 'Godziny bez danych stanowisk.');
+            }
+            return $data;
+        } finally {
+            ob_end_clean();
+            $_GET = $previous;
+            http_response_code($previousStatus ?: 200);
+        }
+    }
+
+    private function controller(?Identity $client, ?Closure $clock = null): ReservationController
     {
         return new ReservationController(
             $client ?? $this->client, $this->session, $this->orders, $this->services,
-            $this->cars, $this->service, $this->availability, $this->clock, $this->booking,
+            $this->cars, $this->service, $this->availability, $clock ?? $this->clock, $this->booking,
         );
     }
 

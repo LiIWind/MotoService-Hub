@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\JsonResponse;
 use App\Model\Car;
 use App\Model\Identity;
 use App\Model\ReservationRequest;
@@ -42,6 +43,57 @@ final class ReservationController extends AppController
         } catch (ClientRequestException $error) {
             $this->renderNotFound();
         }
+    }
+
+    public function availability(): void
+    {
+        $query = array_intersect_key($_GET, array_flip(['serviceId', 'carId', 'day']));
+        $errors = [];
+        if (!array_key_exists('serviceId', $query)) {
+            $errors['serviceId'] = 'Wybierz usługę.';
+        }
+        if (!array_key_exists('carId', $query)) {
+            $errors['carId'] = 'Wybierz pojazd.';
+        }
+        if ($errors) {
+            JsonResponse::error(422, $errors);
+            return;
+        }
+
+        try {
+            $data = $this->formData($query, api: true);
+        } catch (ClientRequestException $error) {
+            JsonResponse::error($error->getCode(), $error->getErrors());
+            return;
+        }
+
+        $service = $data['service'];
+        $car = $data['car'];
+        $days = [];
+        foreach ($data['days'] as $date => $info) {
+            $days[] = [
+                'date' => $date, 'label' => $info['label'],
+                'weekday' => $info['weekday'], 'countLabel' => $info['count'],
+            ];
+        }
+        $times = [];
+        foreach ($data['times'] as $start => $end) {
+            $times[] = ['start' => $start, 'end' => $end];
+        }
+        JsonResponse::send(200, ['data' => [
+            'serviceId' => (string) $service->getId(),
+            'carId' => (string) $car->getId(),
+            'service' => [
+                'name' => $service->getName(),
+                'description' => $service->getDescription(),
+                'durationMinutes' => $service->getDurationMinutes(),
+                'price' => $data['price'],
+            ],
+            'vehicleLabel' => $car->getMake() . ' ' . $car->getModel() . ' · ' . $car->getPlate(),
+            'days' => $days,
+            'day' => $data['day'],
+            'times' => $times,
+        ]]);
     }
 
     public function addCar(): void
@@ -135,19 +187,38 @@ final class ReservationController extends AppController
         array $bookingErrors = [],
         bool $accepted = false,
     ): void {
+        $data = $this->formData($query, $bookingErrors);
+        $retry = $query['retry'] ?? null;
+        $previousIssue = $data['service'] && $data['car'] && is_string($retry)
+            ? $this->session->previousIssue($retry, $data['car']->getId(), $data['service']->getId()) : null;
+        $this->render('reservation-form', [
+            'pageTitle' => 'Rezerwacja wizyty',
+            'activeNav' => 'board',
+            'logoutToken' => $this->session->csrfToken(),
+            'bookingErrors' => $bookingErrors,
+            'retry' => $previousIssue !== null ? $retry : null,
+            'description' => $bookingErrors ? ($query['description'] ?? '') : ($previousIssue ?? ''),
+            'accepted' => $accepted,
+            'carValues' => $values,
+            'carErrors' => $errors,
+        ] + $data);
+    }
+
+    private function formData(array $query, array $bookingErrors = [], bool $api = false): array
+    {
         $now = ($this->clock)();
         $services = $this->services->findAll();
         $cars = $this->cars->findByOwnerId($this->client->getId());
         $service = $this->selection($services, $query, 'serviceId', $bookingErrors !== []);
         $car = $this->selection($cars, $query, 'carId', $bookingErrors !== []);
         $canChooseTime = $service !== null && $car !== null;
-        $retry = $query['retry'] ?? null;
-        $previousIssue = $canChooseTime && is_string($retry)
-            ? $this->session->previousIssue($retry, $car->getId(), $service->getId()) : null;
         $slots = $canChooseTime
             ? $this->availability->slots($service, $car->getId(), $now)
             : array_fill_keys(array_keys($this->availability->days($now)), []);
 
+        if ($api && $slots === []) {
+            unset($query['day']);
+        }
         if ($bookingErrors !== []) {
             // Po odrzuceniu POST zachowujemy tylko wybory pasujące do aktualnej listy.
             if (!isset($slots[$query['day'] ?? ''])) {
@@ -157,22 +228,13 @@ final class ReservationController extends AppController
                 unset($query['time']);
             }
         }
-        $this->render('reservation-form', [
-            'pageTitle' => 'Rezerwacja wizyty',
-            'activeNav' => 'board',
-            'logoutToken' => $this->session->csrfToken(),
+        return [
             'services' => $services,
             'cars' => $cars,
             'service' => $service,
             'car' => $car,
             'price' => $service ? $this->formatMoney($service->getBasePriceInGrosze()) : null,
-            'bookingErrors' => $bookingErrors,
-            'retry' => $previousIssue !== null ? $retry : null,
-            'description' => $bookingErrors ? ($query['description'] ?? '') : ($previousIssue ?? ''),
-            'accepted' => $accepted,
-            'carValues' => $values,
-            'carErrors' => $errors,
-        ] + $this->schedule($slots, $query, $canChooseTime, $now));
+        ] + $this->schedule($slots, $query, $canChooseTime, $now);
     }
 
     /** @param list<Service>|list<Car> $items */
