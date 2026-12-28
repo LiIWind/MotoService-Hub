@@ -1,5 +1,12 @@
 import { validateFields, emailError } from './validation-rules.js';
 
+const submitters = new WeakMap();
+
+export function onValidSubmit(form, submit) {
+    if (!submitters.has(form)) throw new Error('Formularz nie został zainicjalizowany.');
+    submitters.set(form, submit);
+}
+
 export function validateForm(form) {
     const errors = validateFields(form.dataset.validate, Object.fromEntries(new FormData(form)));
     if (form.elements.namedItem('email')?.validity.typeMismatch) errors.email = emailError;
@@ -132,6 +139,11 @@ function mount(form) {
         if (event.target.matches('input[type="radio"], input[type="checkbox"]')) checkField(event);
     });
     form.addEventListener('submit', event => {
+        const submit = submitters.get(form);
+        if (submit) {
+            event.preventDefault();
+            if (form.querySelector('button[type="submit"]').disabled) return;
+        }
         const errors = validateForm(form);
         if (Object.keys(errors).length) {
             event.preventDefault();
@@ -140,11 +152,14 @@ function mount(form) {
                 errors[error.dataset.validationField] ??= error.textContent;
             }
             showErrors(form, errors);
+        } else if (submit) {
+            submit(new FormData(form));
         }
     });
 
     // Przeglądarka liczy jednostki UTF-16, a PHP liczy znaki Unicode.
     for (const field of form.querySelectorAll('[maxlength]')) field.removeAttribute('maxlength');
+    submitters.set(form, null);
     form.noValidate = true;
 }
 

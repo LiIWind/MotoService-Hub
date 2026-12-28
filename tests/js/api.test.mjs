@@ -67,3 +67,28 @@ test('Tylko lokalne API', async t => {
     }
     assert.equal(fetch.mock.callCount(), 0);
 });
+
+test('Rezerwacja przesyła sześć pól i osobny nagłówek CSRF', async t => {
+    const body = {
+        serviceId: '4', carId: '1', day: '2030-01-07', time: '09:00',
+        description: 'Hałas przy hamowaniu', termsAccepted: '1',
+    };
+    const data = { orderId: '2501', number: 'MS-2501' };
+    const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ data }, { status: 201 }));
+    const result = await requestJson(path, { method: 'POST', body, csrfToken: 'test' });
+    assert.deepEqual(result, { status: 201, data });
+    const [url, options] = fetch.mock.calls[0].arguments;
+    assert.equal(url, path);
+    assert.equal(options.headers['X-CSRF-Token'], 'test');
+    assert.deepEqual(JSON.parse(options.body), body);
+    assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('Konflikt terminu zachowuje błąd godziny bez ponawiania POST', async t => {
+    const errors = { time: 'Wybierz inną godzinę.' };
+    const fetch = t.mock.method(globalThis, 'fetch', async () =>
+        Response.json({ message: 'Konflikt', errors }, { status: 409 }));
+    await assert.rejects(requestJson(path, { method: 'POST', csrfToken: 'test', body: {} }),
+        { status: 409, errors });
+    assert.equal(fetch.mock.callCount(), 1);
+});

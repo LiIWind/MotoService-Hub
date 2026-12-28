@@ -1,5 +1,7 @@
 import { requestJson, ApiError } from './api.js';
-import { showErrors } from './form-validation.js';
+import { onValidSubmit, showErrors } from './form-validation.js';
+
+const bookingFields = ['serviceId', 'carId', 'day', 'time', 'description', 'termsAccepted'];
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const timePattern = /^(?:[01]\d|2[0-3]):00$/;
@@ -85,15 +87,31 @@ function renderSchedule(filter, booking, car, data) {
     if (restoreFocus) (days.querySelector(':checked') ?? filter.querySelector('button')).focus();
 }
 
+function confirmBooking(data, body) {
+    const result = document.querySelector('[data-confirmation]');
+    const heading = result.querySelector('h2');
+    heading.textContent = 'Zarezerwowano wizytę ' + data.number;
+    result.querySelector('[data-appointment]').textContent = body.day.split('-').reverse().join('.') + ' · ' + body.time;
+    result.querySelector('[data-details]').href = '/reservation/' + data.orderId;
+    result.hidden = false;
+    heading.focus();
+}
+
 function mount(filter, booking, car) {
     const status = document.querySelector('[data-status]');
     const failure = document.querySelector('[data-load-error]');
     const retry = failure.querySelector('[data-retry]');
     const times = booking.querySelector('[data-times]');
     const issue = booking.elements.description;
+    const submitError = booking.querySelector('[data-submit-error]');
+    const carEntry = car.closest('details');
+    const submitButton = booking.querySelector('button');
+    const submitLabel = submitButton.textContent;
     let sequence = 0;
     let pending;
     let accessLost = false;
+    let saving = false;
+    let finished = false;
 
     function updateCount() {
         booking.querySelector('#issue-limit').textContent = Array.from(issue.value).length + ' / 500 znaków';
@@ -102,10 +120,10 @@ function mount(filter, booking, car) {
     function lockPosts(locked) {
         car.querySelector('button').disabled = locked;
         times.disabled = locked || times.hidden;
-        booking.querySelector('button').disabled = times.disabled;
+        submitButton.disabled = times.disabled;
     }
 
-    function report(error) {
+    function report(error, conflict = '') {
         const link = failure.querySelector('a');
         accessLost = [401, 403].includes(error.status);
         retry.hidden = accessLost;
@@ -114,11 +132,11 @@ function mount(filter, booking, car) {
         failure.querySelector('[role="alert"]').textContent = error instanceof ApiError
             ? error.message : 'Nie udało się odświeżyć terminów.';
         failure.hidden = false;
-        status.textContent = '';
+        status.textContent = conflict;
     }
 
-    async function refresh() {
-        if (accessLost) return;
+    async function refresh(conflict = '') {
+        if (accessLost || saving || finished) return;
         const selection = {
             serviceId: filter.elements.serviceId.value,
             carId: filter.elements.carId.value,
@@ -132,7 +150,8 @@ function mount(filter, booking, car) {
         lockPosts(true);
         booking.setAttribute('aria-busy', 'true');
         failure.hidden = true;
-        status.textContent = 'Pobieranie terminów…';
+        submitError.hidden = true;
+        status.textContent = conflict || 'Pobieranie terminów…';
         try {
             const path = '/api/reservation/availability?' + new URLSearchParams(selection);
             const { status: code, data } = await requestJson(path, { signal });
@@ -154,10 +173,11 @@ function mount(filter, booking, car) {
             document.querySelector('[data-time-hint]')?.remove();
             renderSchedule(filter, booking, car, data);
             lockPosts(false);
-            status.textContent = !data.days.length ? 'Brak harmonogramu pracy. Spróbuj ponownie później.'
+            const notice = !data.days.length ? 'Brak harmonogramu pracy. Spróbuj ponownie później.'
                 : data.times.length ? 'Terminy zostały odświeżone.' : 'Brak wolnych godzin. Wybierz inny dzień.';
+            status.textContent = [conflict, notice].filter(Boolean).join(' ');
         } catch (error) {
-            if (current === sequence) report(error);
+            if (current === sequence) report(error, conflict);
         } finally {
             if (current === sequence) {
                 pending = null;
@@ -166,9 +186,81 @@ function mount(filter, booking, car) {
         }
     }
 
+    function setSaving(active) {
+        saving = active;
+        booking.setAttribute('aria-busy', String(active));
+        submitButton.textContent = active ? 'Zapisywanie wizyty…' : submitLabel;
+        filter.inert = carEntry.inert = booking.inert = active || finished;
+        lockPosts(active || finished || accessLost || !!pending);
+    }
+
+    function refuse(error) {
+        if (error.status === 422) {
+            const fields = Object.fromEntries(bookingFields
+                .filter(name => text(error.errors[name]))
+                .map(name => [name, error.errors[name]]));
+            submitError.textContent = error.message;
+            submitError.hidden = false;
+            showErrors(booking, fields);
+        } else if (error.status === 409) {
+            times.querySelectorAll('input').forEach(input => { input.checked = false; });
+            refresh(error.errors.time || 'Termin jest już zajęty. Wybierz inną godzinę.');
+        } else {
+            report(error);
+            retry.hidden = true;
+            if (error.status === 404) failure.querySelector('a').textContent = 'Wybierz nowy termin';
+            failure.querySelector('a').focus();
+        }
+    }
+
+    async function save(fields) {
+        if (pending || saving || finished || accessLost || times.hidden || submitButton.disabled) return;
+        const body = Object.fromEntries(bookingFields.map(name => [name, fields.get(name)]));
+        const selection = new FormData(filter);
+        if (['serviceId', 'carId', 'day'].some(name => selection.get(name) !== body[name])) {
+            refresh();
+            return;
+        }
+
+        const csrfToken = fields.get('csrfToken');
+        submitError.hidden = true;
+        failure.hidden = true;
+        status.textContent = 'Zapisywanie wizyty…';
+        setSaving(true);
+        let refusal;
+        try {
+            const result = await requestJson('/api/reservation', { method: 'POST', body, csrfToken });
+            const { orderId, number } = result.data ?? {};
+            if (result.status !== 201 || !text(orderId) || !/^[1-9]\d*$/.test(orderId)
+                || number !== 'MS-' + orderId) {
+                throw new Error('Nieprawidłowe potwierdzenie.');
+            }
+            finished = true;
+            filter.hidden = carEntry.hidden = booking.hidden = true;
+            document.querySelector('[data-time-hint]')?.remove();
+            confirmBooking(result.data, body);
+        } catch (error) {
+            if (error instanceof ApiError && [401, 403, 404, 409, 422].includes(error.status)) {
+                refusal = error;
+                finished = [401, 403, 404].includes(error.status);
+            } else {
+                // Serwer mógł zapisać wizytę przed utratą odpowiedzi.
+                finished = true;
+                const notice = document.querySelector('[data-uncertain]');
+                notice.hidden = false;
+                notice.focus();
+            }
+        } finally {
+            status.textContent = '';
+            setSaving(false);
+        }
+        if (refusal) refuse(refusal);
+    }
+
     filter.querySelector('[data-filter-hint]').textContent = 'Terminy odświeżają się po zmianie wyboru.';
     filter.querySelector('button').textContent = 'Odśwież terminy';
     issue.addEventListener('input', updateCount);
+    booking.addEventListener('input', () => { submitError.hidden = true; });
     updateCount();
     filter.addEventListener('change', event => {
         if (event.target.matches('#service, #vehicle, [name="day"]')) refresh();
@@ -177,12 +269,11 @@ function mount(filter, booking, car) {
         event.preventDefault();
         refresh();
     });
-    retry.addEventListener('click', refresh);
-    for (const form of [booking, car]) {
-        form.addEventListener('submit', event => {
-            if (form.querySelector('button').disabled) event.preventDefault();
-        }, true);
-    }
+    retry.addEventListener('click', () => refresh());
+    car.addEventListener('submit', event => {
+        if (car.querySelector('button').disabled) event.preventDefault();
+    }, true);
+    onValidSubmit(booking, save);
 }
 
 const booking = document.querySelector('[data-booking]');

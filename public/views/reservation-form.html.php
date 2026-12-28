@@ -89,7 +89,16 @@
             <button type="button" class="button" data-retry>Spróbuj ponownie</button>
             <a href="/reservation">Otwórz formularz ponownie</a>
         </div>
-        <section class="slot-notice" data-confirmation hidden></section>
+        <section class="slot-notice booking-result" data-confirmation hidden aria-labelledby="confirmation-heading">
+            <h2 id="confirmation-heading" tabindex="-1"></h2>
+            <p data-appointment></p>
+            <a data-details>Szczegóły wizyty</a>
+            <a href="/visits">Moje wizyty</a>
+            <a href="/reservation">Nowa rezerwacja</a>
+        </section>
+        <p class="slot-notice" data-uncertain role="alert" tabindex="-1" hidden>
+            Nie udało się potwierdzić zapisu. Sprawdź <a href="/visits">Moje wizyty</a>.
+        </p>
 
         <?php require __DIR__ . '/partials/car-form.html.php'; ?>
 
@@ -146,6 +155,7 @@
                         <input type="checkbox" name="termsAccepted"<?= isset($bookingErrors['termsAccepted']) ? ' aria-invalid="true" aria-describedby="booking-error-termsAccepted"' : '' ?> value="1"<?= $accepted ? ' checked' : '' ?> required>
                         Akceptuję regulamin warsztatu
                     </label>
+                    <p class="field__error" data-submit-error role="alert" hidden></p>
                     <button class="button" type="submit"<?= $times ? '' : ' disabled' ?>>Potwierdzam rezerwację</button>
                     <p class="summary__footnote">Termin zostanie zapisany po potwierdzeniu rezerwacji.</p>
                 </aside>
