@@ -65,8 +65,14 @@
 }
 
 .car-form [role="alert"],
+.reservation__form > [role="alert"],
+.choices .field__error,
 .choices--days {
     grid-column: 1 / -1;
+}
+
+.summary .field__error {
+    color: var(--color-on-inverse);
 }
 
 .car-form .field,

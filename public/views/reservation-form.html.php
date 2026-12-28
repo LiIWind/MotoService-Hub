@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/reservation-form.css">
     <script src="/js/theme.js" defer></script>
+    <script type="module" src="/js/form-validation.js"></script>
 </head>
 <body class="reservation-page">
     <?php require __DIR__ . '/partials/client-header.html.php'; ?>
@@ -18,7 +19,7 @@
         <?php $currentStep = 2; require __DIR__ . '/partials/reservation-steps.html.php'; ?>
 
         <?php if ($bookingErrors): ?>
-            <ul class="slot-notice" role="alert">
+            <ul data-booking-errors class="slot-notice" role="alert">
                 <?php foreach ($bookingErrors as $field => $message): ?>
                     <li id="booking-error-<?= htmlspecialchars($field, ENT_QUOTES, 'UTF-8') ?>">
                         <?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?>
@@ -27,7 +28,7 @@
             </ul>
         <?php endif; ?>
 
-        <form class="reservation-filter card" action="/reservation" method="get">
+        <form data-reservation-filter class="reservation-filter card" action="/reservation" method="get">
             <?php if ($retry !== null): ?>
                 <input type="hidden" name="retry" value="<?= htmlspecialchars($retry, ENT_QUOTES, 'UTF-8') ?>">
             <?php endif; ?>
@@ -88,7 +89,7 @@
             <p class="slot-notice" role="status">Wybrana godzina jest niedostępna dla tego auta, usługi lub dnia. Sprawdź aktualne terminy.</p>
         <?php endif; ?>
         <?php if ($service && $car && $day !== null): ?>
-            <form class="reservation__form" method="post" action="/reservation">
+            <form class="reservation__form" method="post" action="/reservation" data-validate="booking">
                 <input type="hidden" name="csrfToken" value="<?= htmlspecialchars((string) $logoutToken, ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="serviceId" value="<?= htmlspecialchars((string) $service->getId(), ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="carId" value="<?= htmlspecialchars((string) $car->getId(), ENT_QUOTES, 'UTF-8') ?>">

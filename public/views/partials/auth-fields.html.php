@@ -16,7 +16,7 @@ if (!$registration) {
 ?>
 <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 <?php if ($errors): ?>
-    <p class="auth__error" role="alert">Popraw zaznaczone pola i wyślij formularz ponownie.</p>
+    <p class="auth__error" data-validation-summary role="alert">Popraw zaznaczone pola i wyślij formularz ponownie.</p>
 <?php elseif ($invalidLogin): ?>
     <p class="auth__error" role="alert">Nieprawidłowy e-mail lub hasło</p>
 <?php elseif ($registered): ?>
@@ -24,7 +24,10 @@ if (!$registration) {
 <?php endif; ?>
 
 <?php foreach ($fields as $name => [$label, $type, $autocomplete]): ?>
-    <?php $id = $activeNav . '-' . str_replace('_', '-', $name); ?>
+    <?php
+    $id = $activeNav . '-' . str_replace('_', '-', $name);
+    $passwordHint = $registration && $name === 'password';
+    ?>
     <div class="field<?= $name === 'name' ? ' field--wide' : '' ?>">
         <label class="field__label" for="<?= $id ?>"><?= $label ?></label>
         <span class="field__box">
@@ -36,15 +39,16 @@ if (!$registration) {
                    minlength="8"
                 <?php endif; ?>
                 <?php if (isset($errors[$name])): ?>
-                   aria-invalid="true" aria-describedby="<?= $id ?>-error"
-                <?php elseif ($registration && $name === 'password'): ?>
+                   aria-invalid="true" aria-describedby="<?= $id ?>-error<?= $passwordHint ? ' password-hint' : '' ?>"
+                <?php elseif ($passwordHint): ?>
                    aria-describedby="password-hint"
                 <?php endif; ?>
             >
         </span>
         <?php if (isset($errors[$name])): ?>
             <p class="field__error" id="<?= $id ?>-error"><?= htmlspecialchars($errors[$name], ENT_QUOTES, 'UTF-8') ?></p>
-        <?php elseif ($registration && $name === 'password'): ?>
+        <?php endif; ?>
+        <?php if ($passwordHint): ?>
             <p class="field__hint" id="password-hint">Co najmniej 8 znaków.</p>
         <?php endif; ?>
     </div>

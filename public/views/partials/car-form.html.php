@@ -11,7 +11,7 @@ $carFields = [
 ?>
 <details class="car-entry"<?= !$car || $carErrors ? ' open' : '' ?>>
     <summary>Dodaj auto</summary>
-    <form class="car-form" action="/reservation/car" method="post">
+    <form class="car-form" action="/reservation/car" method="post" data-validate="car">
         <input type="hidden" name="csrfToken" value="<?= htmlspecialchars((string) $logoutToken, ENT_QUOTES, 'UTF-8') ?>">
         <?php if ($service): ?>
             <input type="hidden" name="serviceId" value="<?= htmlspecialchars((string) $service->getId(), ENT_QUOTES, 'UTF-8') ?>">
@@ -20,7 +20,7 @@ $carFields = [
             <input type="hidden" name="day" value="<?= htmlspecialchars((string) $day, ENT_QUOTES, 'UTF-8') ?>">
         <?php endif; ?>
         <?php if ($carErrors): ?>
-            <p class="field__error" role="alert">
+            <p class="field__error" data-validation-summary role="alert">
                 Nie dodano auta. <?= htmlspecialchars(($carErrors['serviceId'] ?? $carErrors['day'] ?? 'Sprawdź zaznaczone pola.'), ENT_QUOTES, 'UTF-8') ?>
             </p>
         <?php endif; ?>

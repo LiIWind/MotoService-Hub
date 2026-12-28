@@ -8,6 +8,7 @@
     <?php require __DIR__ . '/partials/theme-init.html.php'; ?>
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/theme.js" defer></script>
+    <script type="module" src="/js/form-validation.js"></script>
 </head>
 <body class="auth-page">
     <?php require __DIR__ . '/partials/client-header.html.php'; ?>
@@ -22,7 +23,7 @@
             <h1 class="auth__title" id="login-heading">Zaloguj się</h1>
             <p class="auth__lead">Status naprawy, historia wizyt i rezerwacje w jednym miejscu.</p>
 
-            <form class="auth__form" action="/login" method="post">
+            <form class="auth__form" action="/login" method="post" data-validate="login">
                 <?php require __DIR__ . '/partials/auth-fields.html.php'; ?>
                 <button class="button auth__submit" type="submit">Zaloguj się</button>
             </form>

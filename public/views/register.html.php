@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/register.css">
     <script src="/js/theme.js" defer></script>
+    <script type="module" src="/js/form-validation.js"></script>
 </head>
 <body class="auth-page">
     <?php require __DIR__ . '/partials/client-header.html.php'; ?>
@@ -23,7 +24,7 @@
             <h1 class="auth__title" id="register-heading">Załóż konto</h1>
             <p class="auth__lead">Utwórz konto klienta, aby przejść do swoich wizyt.</p>
 
-            <form class="auth__form auth__form--register" action="/register" method="post">
+            <form class="auth__form auth__form--register" action="/register" method="post" data-validate="register">
                 <?php require __DIR__ . '/partials/auth-fields.html.php'; ?>
                 <button class="button auth__submit" type="submit">Załóż konto</button>
             </form>
