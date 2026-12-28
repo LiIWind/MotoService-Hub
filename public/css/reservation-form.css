@@ -151,6 +151,22 @@
     border-inline-start: var(--border-thick) solid var(--color-accent);
 }
 
+.reservation-page [hidden],
+.availability-status:empty {
+    display: none;
+}
+
+.reservation-page button:disabled,
+.choices:disabled {
+    opacity: 0.6;
+}
+
+.slot-notice a {
+    display: inline-block;
+    padding: var(--space-sm);
+    text-decoration: underline;
+}
+
 .card textarea {
     padding: var(--space-lg);
     background: var(--color-ground);
