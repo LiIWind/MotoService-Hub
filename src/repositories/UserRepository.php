@@ -23,8 +23,8 @@ final class UserRepository
     {
         try {
             $statement = $this->pdo->prepare('
-                SELECT id, name, role, password_hash FROM users
-                WHERE LOWER(email) = LOWER(:email) AND password_hash IS NOT NULL
+                SELECT id, name, role, auth_version, password_hash FROM users
+                WHERE LOWER(email) = LOWER(:email) AND password_hash IS NOT NULL AND NOT is_blocked
             ');
             $statement->execute(['email' => $email]);
             $row = $statement->fetch(PDO::FETCH_ASSOC);
@@ -39,7 +39,8 @@ final class UserRepository
     {
         try {
             $statement = $this->pdo->prepare('
-                SELECT id, name, role FROM users WHERE id = :id AND password_hash IS NOT NULL
+                SELECT id, name, role, auth_version FROM users
+                WHERE id = :id AND password_hash IS NOT NULL AND NOT is_blocked
             ');
             $statement->execute(['id' => $id]);
             $row = $statement->fetch(PDO::FETCH_ASSOC);
@@ -69,7 +70,7 @@ final class UserRepository
 
     private function mapRowToIdentity(array $row): Identity
     {
-        return new Identity((int) $row['id'], $row['name'], $row['role']);
+        return new Identity((int) $row['id'], $row['name'], $row['role'], (int) $row['auth_version']);
     }
 
     /** @return list<User> */

@@ -21,13 +21,16 @@ final class AuthService
     {
         $id = $this->session->userId();
         if ($id === null) {
+            $this->identity = null;
             return null;
         }
         if ($this->identity?->getId() !== $id) {
             $this->identity = ($this->users)()->findIdentityById($id);
-            if ($this->identity === null) {
-                $this->session->reset();
-            }
+        }
+        // Odblokowanie konta nie przywraca sesji sprzed blokady.
+        if ($this->identity === null || $this->identity->getAuthVersion() !== $this->session->authVersion()) {
+            $this->identity = null;
+            $this->session->reset();
         }
 
         return $this->identity;
@@ -95,7 +98,7 @@ final class AuthService
         }
 
         $this->identity = $credentials->getIdentity();
-        $this->session->signIn($this->identity->getId());
+        $this->session->signIn($this->identity->getId(), $this->identity->getAuthVersion());
 
         return $this->identity;
     }
