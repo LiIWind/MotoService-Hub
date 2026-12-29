@@ -23,4 +23,16 @@
     <symbol id="sun" viewBox="0 0 24 24">
         <path d="M16 12a4 4 0 1 1-8 0a4 4 0 0 1 8 0Z M12 2.75v1.5 M12 19.75v1.5 M2.75 12h1.5 M19.75 12h1.5 M5.46 5.46l1.06 1.06 M17.48 17.48l1.06 1.06 M5.46 18.54l1.06-1.06 M17.48 6.52l1.06-1.06" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
+    <symbol id="lock" viewBox="0 0 24 24">
+        <path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 14v3" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="unlock" viewBox="0 0 24 24">
+        <path d="M7 10V7a5 5 0 0 1 10 0M5 10h14v11H5zM12 14v3" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="trash" viewBox="0 0 24 24">
+        <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="refresh" viewBox="0 0 24 24">
+        <path d="M20 5v6h-6M20 11a8 8 0 1 0-1.6 6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
 </svg>

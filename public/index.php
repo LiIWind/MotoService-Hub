@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Controller\AdminUserController;
 use App\Controller\ClientController;
 use App\Controller\DefaultController;
 use App\Controller\ErrorController;
@@ -56,6 +57,9 @@ try {
 
     $routing = new Routing([
         SecurityController::class => static fn () => new SecurityController($auth, $session),
+        AdminUserController::class => static fn () => new AdminUserController(
+            $access('users'), $session->csrfToken(),
+        ),
         UserApiController::class => static function () use ($access, $session, $database): UserApiController {
             $admin = $access('users');
             $pdo = $database();
@@ -128,6 +132,7 @@ try {
 
     $routing->get('/api/reservation/availability', ReservationController::class, 'availability');
     $routing->post('/api/reservation', ReservationController::class, 'storeJson');
+    $routing->get('/admin/users', AdminUserController::class, 'index');
     $routing->get('/api/users', UserApiController::class, 'index');
     $routing->patch('/api/users/{id}/block', UserApiController::class, 'block');
     $routing->delete('/api/users/{id}', UserApiController::class, 'delete');

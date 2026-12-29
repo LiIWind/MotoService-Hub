@@ -11,6 +11,9 @@ if ($canViewRevenue) {
     $panelLinks['revenue'] = ['label' => 'Przychody', 'href' => '/revenue'];
     $panelLinks['cron'] = ['label' => 'Zadania CRON', 'href' => '/revenue#cron'];
 }
+if ($canManageUsers) {
+    $panelLinks['users'] = ['label' => 'Użytkownicy', 'href' => '/admin/users'];
+}
 $searchPlaceholder = 'Szukaj: numer rejestracyjny, klient, MS-…';
 // Strona klienta lub kosztorysu należy do zakładki, ale nią nie jest, więc zamiast „page” dostaje „true”.
 $currentLinkAttribute = ($isPanelSubpage ?? false) ? 'aria-current="true"' : 'aria-current="page"';
