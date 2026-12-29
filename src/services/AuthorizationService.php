@@ -23,6 +23,11 @@ final class AuthorizationService
         return $user->getRole() === 'admin';
     }
 
+    public static function canManageUsers(Identity $user): bool
+    {
+        return $user->getRole() === 'admin';
+    }
+
     public function requireAccess(?Identity $user, string $area): Identity
     {
         if ($user === null) {
@@ -33,6 +38,7 @@ final class AuthorizationService
             'client' => self::canViewVisits($user),
             'panel' => self::canViewPanel($user),
             'revenue' => self::canViewRevenue($user),
+            'users' => self::canManageUsers($user),
             default => false,
         };
         if (!$allowed) {

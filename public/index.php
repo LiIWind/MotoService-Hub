@@ -10,6 +10,7 @@ use App\Controller\OrderController;
 use App\Controller\ReservationController;
 use App\Controller\RevenueController;
 use App\Controller\SecurityController;
+use App\Controller\UserApiController;
 use App\Controller\VisitController;
 use App\Controller\WorkshopController;
 use App\Database;
@@ -26,6 +27,7 @@ use App\Repository\StationRepository;
 use App\Repository\UserRepository;
 use App\Routing;
 use App\Service\AccessDenied;
+use App\Service\AccountService;
 use App\Service\AuthService;
 use App\Service\AuthorizationService;
 use App\Service\AvailabilityService;
@@ -54,6 +56,13 @@ try {
 
     $routing = new Routing([
         SecurityController::class => static fn () => new SecurityController($auth, $session),
+        UserApiController::class => static function () use ($access, $session, $database): UserApiController {
+            $admin = $access('users');
+            $pdo = $database();
+            return new UserApiController(
+                $admin, $session, new AccountService(new UserRepository($pdo), new Transaction($pdo)),
+            );
+        },
         DefaultController::class => static fn () => new DefaultController(
             new ServiceRepository($database()), $auth->currentUser(), $session->csrfToken(),
             new AvailabilityService(
@@ -119,6 +128,9 @@ try {
 
     $routing->get('/api/reservation/availability', ReservationController::class, 'availability');
     $routing->post('/api/reservation', ReservationController::class, 'storeJson');
+    $routing->get('/api/users', UserApiController::class, 'index');
+    $routing->patch('/api/users/{id}/block', UserApiController::class, 'block');
+    $routing->delete('/api/users/{id}', UserApiController::class, 'delete');
     $routing->get('/reservation', ReservationController::class, 'index');
     $routing->post('/reservation', ReservationController::class, 'store');
     $routing->post('/reservation/car', ReservationController::class, 'addCar');

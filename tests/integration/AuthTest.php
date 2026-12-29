@@ -162,14 +162,16 @@ final class AuthTest extends IntegrationTest
     {
         $policy = new AuthorizationService();
         $this->expectDenial(fn () => $policy->requireAccess(null, 'panel'), 401);
+        $this->expectDenial(fn () => $policy->requireAccess(null, 'users'), 401);
         $update = $this->pdo->prepare('UPDATE users SET role = :role WHERE id = :id');
-        foreach (['client' => ['client'], 'mechanic' => ['panel'], 'admin' => ['panel', 'revenue']] as $role => $areas) {
+        $permissions = ['client' => ['client'], 'mechanic' => ['panel'], 'admin' => ['panel', 'revenue', 'users']];
+        foreach ($permissions as $role => $areas) {
             $update->execute(['role' => $role, 'id' => $client->getId()]);
             // Każde żądanie tworzy własny AuthService dla tej samej sesji.
             $request = new AuthService(fn () => $this->users, $session);
             $user = $request->currentUser();
             $this->check($user?->getRole() === $role && $user === $request->currentUser(), 'Nieaktualna rola.');
-            foreach (['client', 'panel', 'revenue'] as $area) {
+            foreach (['client', 'panel', 'revenue', 'users'] as $area) {
                 if (in_array($area, $areas, true)) {
                     $this->check($policy->requireAccess($user, $area) === $user, 'Brak dostępu dla roli.');
                 } else {
