@@ -65,8 +65,14 @@
 }
 
 .car-form [role="alert"],
+.reservation__form > [role="alert"],
+.choices .field__error,
 .choices--days {
     grid-column: 1 / -1;
+}
+
+.summary .field__error {
+    color: var(--color-on-inverse);
 }
 
 .car-form .field,
@@ -143,6 +149,37 @@
 
 .slot-notice {
     border-inline-start: var(--border-thick) solid var(--color-accent);
+}
+
+.reservation-page [hidden],
+.availability-status:empty {
+    display: none;
+}
+
+.reservation-page button:disabled,
+.choices:disabled {
+    opacity: 0.6;
+}
+
+.slot-notice a {
+    display: inline-block;
+    padding: var(--space-sm);
+    text-decoration: underline;
+}
+
+.booking-result h2 {
+    margin: 0;
+    font-size: var(--text-heading);
+}
+
+.booking-result a {
+    min-height: 2.75rem;
+    padding-inline-start: 0;
+    margin-inline-end: var(--space-md);
+}
+
+.reservation__form[aria-busy="true"] .summary__footnote {
+    color: var(--color-on-inverse);
 }
 
 .card textarea {

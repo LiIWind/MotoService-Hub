@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Controller\AdminUserController;
 use App\Controller\ClientController;
 use App\Controller\EstimateController;
 use App\Controller\OrderController;
@@ -43,9 +44,10 @@ final class PanelTest extends IntegrationTest
         $this->checkDemo();
         $this->checkCalendar();
         $this->inTransaction($this->checkMine(...));
+        $this->checkUsers();
         $this->inTransaction($this->checkEstimates(...));
         $this->inTransaction($this->checkEmptyPanel(...));
-        echo "OK: zlecenia, klienci, kosztorysy, kalendarz, przychody i puste widoki.\n";
+        echo "OK: zlecenia, klienci, kosztorysy, kalendarz, przychody, konta i puste widoki.\n";
     }
 
     private function checkDemo(): void
@@ -91,6 +93,7 @@ final class PanelTest extends IntegrationTest
             $second = $this->render($this->boardFor($other)->board(...));
             $this->check(str_contains($first, 'id="zlecenie-2481"') && !str_contains($second, 'MS-2481'),
                 'Filtr Moje nie rozróżnia mechaników o tej samej nazwie.');
+            $this->check(!str_contains($first, 'href="/admin/users"'), 'Mechanik widzi zarządzanie kontami.');
             $this->check(!str_contains($first, 'href="/revenue') && str_contains($first, 'mine=1'),
                 'Błędna nawigacja mechanika.');
 
@@ -98,12 +101,25 @@ final class PanelTest extends IntegrationTest
             $unassigned = $this->render($this->boardFor($this->mechanic)->board(...));
             $this->check(!str_contains($unassigned, 'MS-2481'), 'Moje zawiera nieprzypisane zlecenie.');
             $all = $this->render($this->boardFor($admin)->board(...));
+            $this->check(substr_count($all, 'href="/admin/users"') === 2, 'Brak linków do kont w menu admina.');
             $this->check(str_contains($all, 'id="zlecenie-2481"') && !str_contains($all, 'mine=1')
                 && substr_count($all, 'href="/revenue"') === 2 && substr_count($all, 'href="/revenue#cron"') === 2
                 && substr_count($all, 'Łukasz &lt;Test&gt;') === 2, 'Nieprawidłowa tablica administratora.');
         } finally {
             $_GET = $query;
         }
+    }
+
+    private function checkUsers(): void
+    {
+        $users = new AdminUserController(new Identity(16, 'Eva Adamczyk', 'admin'), 'a"&b');
+        $html = $this->render($users->index(...));
+        $this->check(substr_count($html, 'href="/admin/users"') === 2
+            && substr_count($html, 'aria-current="page"') === 2, 'Brak aktywnej zakładki użytkowników.');
+        $this->check(str_contains($html, 'data-users></ul>') && str_contains($html, 'Odśwież')
+            && substr_count($html, 'src="/js/users.js"') === 1, 'Widok musi pobrać konta przez Fetch.');
+        $this->check(substr_count($html, 'name="csrf-token" content="a&quot;&amp;b"') === 1,
+            'Brak zakodowanego tokenu do zarządzania kontami.');
     }
 
     private function checkCalendar(): void

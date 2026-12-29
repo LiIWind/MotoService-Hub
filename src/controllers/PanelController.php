@@ -56,6 +56,7 @@ abstract class PanelController extends AppController
             'panelUserInitials' => mb_strtoupper($initials),
             'panelUserKind' => $this->identity->getRole(),
             'canViewRevenue' => $admin,
+            'canManageUsers' => AuthorizationService::canManageUsers($this->identity),
             'logoutToken' => $this->logoutToken,
         ];
     }

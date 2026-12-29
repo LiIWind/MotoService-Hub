@@ -42,10 +42,16 @@ final class SessionService
         }
     }
 
-    public function signIn(int $userId): void
+    public function authVersion(): ?int
+    {
+        return $_SESSION['auth_version'] ?? null;
+    }
+
+    public function signIn(int $userId, int $authVersion): void
     {
         $this->reset();
         $_SESSION['user_id'] = $userId;
+        $_SESSION['auth_version'] = $authVersion;
     }
 
     // Po utracie dostępu pozostaje nowa anonimowa sesja dla formularza logowania.

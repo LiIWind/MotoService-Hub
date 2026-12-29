@@ -21,9 +21,9 @@ final class ErrorController extends AppController
         ]);
     }
 
-    public function unavailable(): void
+    public function unavailable(int $status = 503): void
     {
-        http_response_code(503);
+        http_response_code($status);
         $this->render('unavailable', [
             'pageTitle' => 'Strona chwilowo niedostępna',
         ]);

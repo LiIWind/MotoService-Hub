@@ -68,6 +68,7 @@ final class AuthTest extends IntegrationTest
         $client = $this->checkSignIn($session);
         $this->checkRoles($client, $session);
         $this->checkRevocation($client, $session, $offline);
+        $this->checkAccountAccess($session);
         $session->logout();
         $this->check(session_status() === PHP_SESSION_NONE, 'Sesja nadal aktywna.');
     }
@@ -161,14 +162,16 @@ final class AuthTest extends IntegrationTest
     {
         $policy = new AuthorizationService();
         $this->expectDenial(fn () => $policy->requireAccess(null, 'panel'), 401);
+        $this->expectDenial(fn () => $policy->requireAccess(null, 'users'), 401);
         $update = $this->pdo->prepare('UPDATE users SET role = :role WHERE id = :id');
-        foreach (['client' => ['client'], 'mechanic' => ['panel'], 'admin' => ['panel', 'revenue']] as $role => $areas) {
+        $permissions = ['client' => ['client'], 'mechanic' => ['panel'], 'admin' => ['panel', 'revenue', 'users']];
+        foreach ($permissions as $role => $areas) {
             $update->execute(['role' => $role, 'id' => $client->getId()]);
             // Każde żądanie tworzy własny AuthService dla tej samej sesji.
             $request = new AuthService(fn () => $this->users, $session);
             $user = $request->currentUser();
             $this->check($user?->getRole() === $role && $user === $request->currentUser(), 'Nieaktualna rola.');
-            foreach (['client', 'panel', 'revenue'] as $area) {
+            foreach (['client', 'panel', 'revenue', 'users'] as $area) {
                 if (in_array($area, $areas, true)) {
                     $this->check($policy->requireAccess($user, $area) === $user, 'Brak dostępu dla roli.');
                 } else {
@@ -193,12 +196,53 @@ final class AuthTest extends IntegrationTest
         $this->check((new AuthService(fn () => $this->users, $session))->currentUser() === null && $session->userId() === null
             && session_id() !== $before, 'Usunięcie hasha nie unieważniło sesji.');
 
-        $session->signIn($client->getId());
+        $session->signIn($client->getId(), $client->getAuthVersion());
         $delete = $this->pdo->prepare('DELETE FROM users WHERE id = :id');
         $delete->execute(['id' => $client->getId()]);
         $request = new AuthService(fn () => $this->users, $session);
         $this->check($request->currentUser() === null && $session->userId() === null,
             'Usunięcie konta nie unieważniło sesji.');
+    }
+
+    private function checkAccountAccess(SessionService $session): void
+    {
+        $email = 'access@example.org';
+        $password = bin2hex(random_bytes(12));
+        $id = $this->users->createClient('Klient testowy', $email, '123', password_hash($password, PASSWORD_DEFAULT));
+        $defaults = $this->pdo->prepare('SELECT is_blocked, auth_version FROM users WHERE id = :id');
+        $defaults->execute(['id' => $id]);
+        $this->check($defaults->fetch() === ['is_blocked' => false, 'auth_version' => 0], 'Stan nowego konta.');
+
+        $request = fn () => new AuthService(fn () => $this->users, $session);
+        $login = fn () => $request()->login($email, $password);
+        $this->check($login()?->getAuthVersion() === 0 && $session->authVersion() === 0, 'Wersja po logowaniu.');
+        unset($_SESSION['auth_version']);
+        $this->check($request()->currentUser() === null && $session->userId() === null, 'Sesja sprzed migracji.');
+
+        $change = $this->pdo->prepare('UPDATE users SET is_blocked = :blocked, auth_version = auth_version + 1
+            WHERE id = :id');
+        $change->bindValue(':id', $id, PDO::PARAM_INT);
+        $setBlocked = static function (bool $blocked) use ($change): void {
+            $change->bindValue(':blocked', $blocked, PDO::PARAM_BOOL);
+            $change->execute();
+        };
+        $this->check($login()?->getId() === $id, 'Logowanie przed blokadą.');
+        $before = session_id();
+        $setBlocked(true);
+        $this->check($request()->currentUser() === null && $session->userId() === null
+            && $session->authVersion() === null && session_id() !== $before, 'Blokada nie usunęła sesji.');
+        $this->check($login() === null && $this->users->findCredentialsByEmail($email) === null,
+            'Zablokowane konto może się zalogować.');
+        $this->check($this->users->findClientById($id)?->getId() === $id, 'Blokada ukryła kartotekę.');
+
+        $setBlocked(false);
+        $this->check($login()?->getAuthVersion() === 2 && $session->authVersion() === 2, 'Odblokowanie konta.');
+        $setBlocked(true);
+        $setBlocked(false);
+        $this->check($request()->currentUser() === null && $session->userId() === null,
+            'Szybkie odblokowanie przywróciło starą sesję.');
+        $this->check($login()?->getAuthVersion() === 4 && $request()->currentUser()?->getId() === $id,
+            'Nowa sesja po odblokowaniu.');
     }
 
     private function expectDenial(callable $action, int $status): void
